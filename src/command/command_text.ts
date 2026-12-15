@@ -1,5 +1,6 @@
-import { Context } from 'koishi'
+import { Context, h } from 'koishi'
 import type { Config } from '../config'
+import { renderFastapiCover } from '../gen/gen_image_api'
 import { generateHeightText } from '../gen/gen_text'
 import { buildCommandAliases, buildCommandName, registerHeightCommand } from './common'
 
@@ -15,7 +16,10 @@ export function registerTextCommand(ctx: Context, config: Config) {
     buildCommandAliases(config, config.textCommandSuffix),
     '⏳ 正在查询身高信息，请稍等...',
     async (result) => {
-      return generateHeightText(result, config.outfitFeedbackNotice).slice(0, config.textMaxLength)
+      const text = generateHeightText(result, config.outfitFeedbackNotice).slice(0, config.textMaxLength)
+      if (!config.textShowApiCover) return text
+      const cover = await renderFastapiCover(ctx, config, result)
+      return cover ? [h.image(cover, 'image/jpeg'), text] : text
     },
   )
 }

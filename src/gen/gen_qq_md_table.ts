@@ -1,6 +1,7 @@
 import type { Context } from 'koishi'
 import type { Config } from '../config'
 import type { HeightResult } from '../types'
+import { formatMarkdownCover, resolveMarkdownCover } from '../qq/cover'
 import { formatCosmeticIconMarkdown, resolveCosmeticIconUrl } from '../qq/icon'
 import { formatDate, generateHeightRows, outfitLabels } from './gen_text'
 
@@ -18,6 +19,9 @@ export async function generateQqMdTable(
   const rows = generateHeightRows(result)
   const basicRows = rows.filter(([label]) => basicLabels.includes(label))
   const outfitData = (result.data.outfit || {}) as Record<string, string | undefined>
+  const coverMarkdown = config.qqMdTableShowApiCover
+    ? formatMarkdownCover(await resolveMarkdownCover(ctx, config, result))
+    : ''
 
   const outfitTableRows: string[] = []
   if (typeof outfitData === 'object' && Object.keys(outfitData).length) {
@@ -36,6 +40,7 @@ export async function generateQqMdTable(
   return [
     '# 🌌 光崽身高装扮查询',
     '',
+    ...(coverMarkdown ? [coverMarkdown, ''] : []),
     ...(result.dryRun ? ['> 🧪 假数据测试模式，仅用于测试输出样式，不是真实查询结果。', ''] : []),
     `> ✅ 状态：${escapeMarkdown(result.message)}`,
     `> 🕒 查询时间：${escapeMarkdown(formatDate(result.queriedAt))}`,

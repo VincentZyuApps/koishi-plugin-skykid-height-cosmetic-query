@@ -4,7 +4,7 @@ import { formatDate, generateHeightRows } from './gen_text'
 /**
  * 📨 生成 OneBot 合并转发 XML 消息。
  */
-export function generateHeightForward(result: HeightResult, feedbackNotice?: string): string {
+export function generateHeightForward(result: HeightResult, feedbackNotice?: string, coverDataUrl?: string): string {
   const rows = generateHeightRows(result)
 
   /**
@@ -34,7 +34,16 @@ export function generateHeightForward(result: HeightResult, feedbackNotice?: str
     .map(([label, value]) => `🏷️ ${label}：${value}`)
     .join('\n')
 
+  const cover = coverDataUrl
+    ? `
+    <message>
+      <author name="🖼️ 封面"/>
+      <img src="${escapeAttr(coverDataUrl)}"/>
+    </message>`
+    : ''
+
   const messages = [
+    cover,
     addMessage('🌌 光遇身高查询', basic),
     addMessage('📏 身高信息', heightRows),
     outfitRows ? addMessage('🎒 装扮信息', outfitRows) : '',

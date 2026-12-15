@@ -1,6 +1,7 @@
 import type { Context } from 'koishi'
 import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
+import { retryAsync } from '../utils/retry'
 import type { HeightResult } from '../types'
 import { numberText } from './gen_text'
 
@@ -50,6 +51,41 @@ export async function renderHeightApi(
   const buffer = Buffer.from(image)
   if (!buffer.length) throw new Error('外部出图 API 返回空图片')
   return buffer
+}
+
+/**
+ * 🧩 从插件配置构建 FastAPI 出图参数。
+ */
+export function buildHeightApiRenderOptions(config: Config): RenderHeightApiOptions {
+  return {
+    baseUrl: config.imageApiBaseUrl,
+    path: config.imageApiPath,
+    timeout: config.imageApiTimeout,
+    width: config.imageApiWidth,
+    height: config.imageApiHeight,
+    showOutfitName: config.imageApiShowOutfitName,
+    extraQueryParams: config.imageApiExtraQueryParams,
+  }
+}
+
+/**
+ * 🖼️ 获取 FastAPI 附加封面；失败最多重试 2 次，最终失败返回 null 以便回退原始样式。
+ */
+export async function renderFastapiCover(
+  ctx: Context,
+  config: Config,
+  result: HeightResult,
+): Promise<Buffer | null> {
+  try {
+    return await retryAsync(() => renderHeightApi(ctx, config, result, buildHeightApiRenderOptions(config)), 2)
+  } catch (error) {
+    logInfo(
+      ctx,
+      config,
+      `🖼️ FastAPI 封面获取失败（已重试 2 次），回退为不带封面的原始样式：${error instanceof Error ? error.message : String(error)}`,
+    )
+    return null
+  }
 }
 
 /**

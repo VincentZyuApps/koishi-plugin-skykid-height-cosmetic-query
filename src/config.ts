@@ -71,9 +71,11 @@ export interface Config {
   // ---------- 📝 纯文本指令设置 ----------
   enableTextCommand: boolean
   textCommandSuffix: string
+  textShowApiCover: boolean
   // ---------- 📨 合并转发指令设置 ----------
   enableForwardCommand: boolean
   forwardCommandSuffix: string
+  forwardShowApiCover: boolean
   forwardPlatforms: ForwardPlatformConfig[]
   // ---------- 🖼️ 本地开源渲染出图设置 ----------
   enablePptrCommand: boolean
@@ -111,12 +113,14 @@ export interface Config {
   pptrQuality: number
   pptrFontPath: string
   pptrShowRenderInfo: boolean
+  pptrShowApiCover: boolean
 
   // ----- ⚡ Takumi wasm 图片设置 -----
   takumiWidth: number
   takumiDarkMode: boolean
   takumiFontPath: string
   takumiShowRenderInfo: boolean
+  takumiShowApiCover: boolean
 
   // ----- 🌐 API 出图设置 -----
   imageApiBaseUrl: string
@@ -141,6 +145,8 @@ export interface Config {
   qqMarkdownEmbedTakumiImage: boolean
   qqMdStyleShowCosmeticIcon: boolean
   qqMdTableShowCosmeticIcon: boolean
+  qqMdStyleShowApiCover: boolean
+  qqMdTableShowApiCover: boolean
   qqMdCosmeticIconSize: QQMarkdownCosmeticIconSizeType
   qqMdCosmeticIconTimestampBuster: boolean
 
@@ -204,11 +210,19 @@ export const Config: Schema<Config> = Schema.intersect([
     Schema.object({
       enableTextCommand: Schema.boolean().default(true).description('📝 注册纯文本查询指令'),
       textCommandSuffix: Schema.string().default('text').description('📝 纯文本指令后缀'),
+      textShowApiCover: Schema.boolean().default(false).description([
+        '🖼️ <b>纯文本指令是否附加 FastAPI 封面图。</b>',
+        '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始纯文本样式。',
+      ].join('<br/>')),
     }).description('📝 纯文本指令设置'),
 
     Schema.object({
       enableForwardCommand: Schema.boolean().default(true).description('📨 注册合并转发查询指令'),
       forwardCommandSuffix: Schema.string().default('forward').description('📨 合并转发指令后缀'),
+      forwardShowApiCover: Schema.boolean().default(false).description([
+        '🖼️ <b>合并转发指令是否在首节点附加 FastAPI 封面图。</b>',
+        '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始合并转发样式。',
+      ].join('<br/>')),
       forwardPlatforms: Schema.array(Schema.object({
         platform: Schema.string().required().description('平台名称 (如 onebot, red, discord)'),
         enableQuote: Schema.boolean().default(false).description('是否quote触发指令的消息'),
@@ -278,6 +292,10 @@ export const Config: Schema<Config> = Schema.intersect([
     pptrQuality: Schema.number().min(1).max(100).step(1).default(90).description('📏 Puppeteer 图片质量，png 无效'),
     pptrFontPath: Schema.string().role('textarea', { rows: [2, 4] }).default(DEFAULT_LXGW_WENKAI_PATH).description('🔤 Puppeteer 字体路径。默认展示 process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf；运行时自动映射到 ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf。留空则使用系统默认字体。'),
     pptrShowRenderInfo: Schema.boolean().default(true).description('📊 Puppeteer 回复中显示渲染耗时'),
+    pptrShowApiCover: Schema.boolean().default(false).description([
+      '🖼️ <b>Puppeteer 指令是否附加 FastAPI 封面图。</b>',
+      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+    ].join('<br/>')),
   }).description('🖼️ Puppeteer 出图设置'),
 
   Schema.object({
@@ -285,6 +303,10 @@ export const Config: Schema<Config> = Schema.intersect([
     takumiDarkMode: Schema.boolean().default(false).description('🌙 Takumi 深色模式'),
     takumiFontPath: Schema.string().role('textarea', { rows: [2, 4] }).default(DEFAULT_LXGW_WENKAI_PATH).description('🔤 Takumi 字体路径。默认展示 process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf；运行时自动映射到 ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf。'),
     takumiShowRenderInfo: Schema.boolean().default(true).description('📊 Takumi 回复中显示渲染耗时'),
+    takumiShowApiCover: Schema.boolean().default(false).description([
+      '🖼️ <b>Takumi 指令是否附加 FastAPI 封面图。</b>',
+      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+    ].join('<br/>')),
   }).description('⚡ Takumi wasm 出图设置'),
 
   Schema.object({
@@ -369,6 +391,14 @@ export const Config: Schema<Config> = Schema.intersect([
     qqMdTableShowCosmeticIcon: Schema.boolean().default(true).description([
       '📊 QQ Markdown 表格模式下，是否展示装扮物品小图标。',
       '⚠️ <b>前置要求</b>：同上，需配置好 <code>imageApi</code> 后端与可供腾讯 QQ 访问的公网环境（如frp）。',
+    ].join('<br/>')),
+    qqMdStyleShowApiCover: Schema.boolean().default(false).description([
+      '🖼️ <b>QQ Markdown 格式风格是否附加 FastAPI 封面图。</b>',
+      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+    ].join('<br/>')),
+    qqMdTableShowApiCover: Schema.boolean().default(false).description([
+      '🖼️ <b>QQ Markdown 表格模式是否附加 FastAPI 封面图。</b>',
+      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
     ].join('<br/>')),
     qqMdCosmeticIconSize: Schema.union([
       Schema.const(QQ_MARKDOWN_COSMETIC_ICON_SIZE.MINIMAL).description('【🔹 minimal】10×10 px 极简微标（对齐文字行高无位移）'),

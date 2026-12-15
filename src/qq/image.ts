@@ -8,6 +8,13 @@ interface FitImageByWidthOptions {
   fallback: ImageDimensions
 }
 
+export interface MarkdownCoverImage {
+  url: string
+  width: number
+  height: number
+  alt?: string
+}
+
 /**
  * 🖼️ 生成 QQ Markdown 内联图片语法。
  */
@@ -17,14 +24,19 @@ export function formatHeightImageMarkdown(
   width = 900,
   height = 1200,
   footer?: string | (string | undefined)[],
+  cover?: MarkdownCoverImage,
 ) {
   const footers = Array.isArray(footer)
     ? footer.filter((item): item is string => Boolean(item && String(item).trim()))
     : (footer && String(footer).trim() ? [footer] : [])
+  const coverLine = cover
+    ? `![${cover.alt || '封面'} #${cover.width}px #${cover.height}px](${cover.url})`
+    : ''
 
   return [
     `# ${title}`,
     '',
+    ...(coverLine ? [coverLine, ''] : []),
     `![${title} #${width}px #${height}px](${imageUrl})`,
     ...(footers.length ? ['', ...footers.map((line) => `> ${line}`)] : []),
   ].join('\n')

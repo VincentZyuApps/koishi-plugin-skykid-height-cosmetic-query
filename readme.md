@@ -263,6 +263,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `enableTextCommand` | `boolean` | `true` | 注册纯文本查询指令。 |
 | `textCommandSuffix` | `string` | `text` | 纯文本指令后缀。 |
+| `textShowApiCover` | `boolean` | `false` | 纯文本回复是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始纯文本样式。 |
 
 #### 📨 合并转发指令设置
 
@@ -270,6 +271,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `enableForwardCommand` | `boolean` | `true` | 注册合并转发查询指令。 |
 | `forwardCommandSuffix` | `string` | `forward` | 合并转发指令后缀。 |
+| `forwardShowApiCover` | `boolean` | `false` | 合并转发是否在首节点附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 | `forwardPlatforms` | `Array<ForwardPlatformConfig>` | `onebot(否), red(否), discord(否)` | 允许合并转发的平台与引用策略列表表格；配置平台名称、是否quote触发指令的消息以及是否启用。 |
 
 #### 🖼️ 本地开源渲染出图设置
@@ -328,6 +330,7 @@ flowchart TD
 | `pptrQuality` | `number` | `90` | Puppeteer 图片质量；`png` 无效。 |
 | `pptrFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Puppeteer 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`，留空则使用系统默认字体。 |
 | `pptrShowRenderInfo` | `boolean` | `true` | Puppeteer 回复中是否显示渲染耗时。 |
+| `pptrShowApiCover` | `boolean` | `false` | Puppeteer 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 
 ### ⚡ Takumi wasm 出图设置
 
@@ -337,6 +340,7 @@ flowchart TD
 | `takumiDarkMode` | `boolean` | `false` | Takumi 默认是否使用深色模式。 |
 | `takumiFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Takumi 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`。 |
 | `takumiShowRenderInfo` | `boolean` | `true` | Takumi 回复中是否显示渲染耗时。 |
+| `takumiShowApiCover` | `boolean` | `false` | Takumi 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 
 ### 🌐 API 出图设置
 
@@ -366,8 +370,10 @@ flowchart TD
 | `qqMarkdownEmbedApiImageProxy` | `boolean` | `true` | QQ 官方平台下，API 出图转 Markdown 时是否由 Koishi（asset 或 server 服务）中转托管；局域网后端必须开启以供腾讯访问（如frp或assets服务）。 |
 | `qqMarkdownEmbedPptrImage` | `boolean` | `true` | QQ 官方平台下，Puppeteer 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMarkdownEmbedTakumiImage` | `boolean` | `true` | QQ 官方平台下，Takumi 出图是否改为 QQ Markdown 内联图片。 |
-| `qqMdStyleShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）装扮文字左侧是否展示单品图标图片（需要对应模式公网可访问，如frp或assets服务）。 |
-| `qqMdTableShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）装扮单元格左侧是否展示单品图标图片（方案 B1 图文同单元格）。 |
+| `qqMdStyleShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）装扮文字左侧是否展示单品图标图片；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式（需要对应模式公网可访问，如frp或assets服务）。 |
+| `qqMdTableShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）装扮单元格左侧是否展示单品图标图片（方案 B1 图文同单元格）；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式。 |
+| `qqMdStyleShowApiCover` | `boolean` | `false` | QQ Markdown 格式风格（`md-style`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `qqMdTableShowApiCover` | `boolean` | `false` | QQ Markdown 表格模式（`md-table`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 | `qqMdCosmeticIconSize` | `"minimal" \| "small" \| "medium" \| "large" \| "xlarge" \| "original"` | `minimal` | QQ Markdown 中展示的单品装扮图标尺寸规格（默认 `minimal` 10×10 像素）。 |
 | `qqMdCosmeticIconTimestampBuster` | `boolean` | `false` | [实验性] 是否在装扮图标 URL 追加秒级 Unix 时间戳参数（`?t=...`）；如果 QQ 图片不刷新可以尝试打开此项。 |
 

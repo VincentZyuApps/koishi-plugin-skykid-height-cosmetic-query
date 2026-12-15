@@ -2,7 +2,13 @@ import { Context } from 'koishi'
 import type { Config, QQMarkdownCosmeticIconSizeType } from '../config'
 import { QQ_MARKDOWN_IMAGE_STORAGE_MODE } from '../config'
 import { uploadQQMarkdownImageViaAssets } from './assets'
-import { ICON_CACHE_ROUTE, resolveQQMarkdownImagePublicBaseUrl } from './server'
+import {
+  ensureCosmeticIconCache,
+  fetchCosmeticIconBuffer,
+  ICON_CACHE_ROUTE,
+  resolveQQMarkdownImagePublicBaseUrl,
+} from './server'
+import { logInfo } from '../utils/logger'
 
 export const COSMETIC_ICON_PIXEL_MAP: Record<QQMarkdownCosmeticIconSizeType, number> = {
   minimal: 10,
@@ -28,19 +34,32 @@ export async function resolveCosmeticIconUrl(
   const safeSize = size || 'minimal'
 
   if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
-    const baseUrl = String(config.imageApiBaseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
-    const targetUrl = `${baseUrl}/img/cosmetic/${encodeURIComponent(safeItem)}/${encodeURIComponent(safeId)}?size=${encodeURIComponent(safeSize)}`
     try {
-      const buffer = await ctx.http.get<ArrayBuffer>(targetUrl, { responseType: 'arraybuffer', timeout: 10000 })
-      return await uploadQQMarkdownImageViaAssets(ctx, config, Buffer.from(buffer), 'png')
-    } catch {
+      const buffer = await fetchCosmeticIconBuffer(ctx, config, safeItem, safeId, safeSize)
+      return await uploadQQMarkdownImageViaAssets(ctx, config, buffer, 'png')
+    } catch (error) {
+      logInfo(
+        ctx,
+        config,
+        `🎨 装扮图标获取失败（已重试 2 次），已省略图标并回退原始样式：${error instanceof Error ? error.message : String(error)}`,
+      )
       return ''
     }
   }
 
-  // Server 模式：由 Koishi Server 暴露并代理路由
+  // Server 模式：先确保缓存可用，失败则省略图标，避免 QQ Markdown 出现裂图
   const publicBase = resolveQQMarkdownImagePublicBaseUrl(ctx, config)
   if (!publicBase) return ''
+  try {
+    await ensureCosmeticIconCache(ctx, config, safeItem, safeId, safeSize)
+  } catch (error) {
+    logInfo(
+      ctx,
+      config,
+      `🎨 装扮图标获取失败（已重试 2 次），已省略图标并回退原始样式：${error instanceof Error ? error.message : String(error)}`,
+    )
+    return ''
+  }
   const timestampQuery = config.qqMdCosmeticIconTimestampBuster ? `&t=${Math.floor(Date.now() / 1000)}` : ''
   return `${publicBase}${ICON_CACHE_ROUTE}/${encodeURIComponent(safeItem)}/${encodeURIComponent(safeId)}?size=${encodeURIComponent(safeSize)}${timestampQuery}`
 }

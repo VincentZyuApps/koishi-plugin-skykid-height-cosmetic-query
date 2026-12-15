@@ -1,5 +1,6 @@
 import { Context, h } from 'koishi'
 import type { Config } from '../config'
+import { renderFastapiCover } from '../gen/gen_image_api'
 import { generateHeightForward } from '../gen/gen_forward'
 import { buildCommandAliases, buildCommandName, registerHeightCommand } from './common'
 
@@ -18,7 +19,11 @@ export function registerForwardCommand(ctx: Context, config: Config) {
     '光遇身高查询（合并转发）',
     buildCommandAliases(config, config.forwardCommandSuffix),
     '⏳ 正在查询身高信息，请稍等...',
-    async (result) => h.unescape(generateHeightForward(result, config.outfitFeedbackNotice)),
+    async (result) => {
+      const cover = config.forwardShowApiCover ? await renderFastapiCover(ctx, config, result) : null
+      const coverDataUrl = cover ? `data:image/jpeg;base64,${cover.toString('base64')}` : undefined
+      return h.unescape(generateHeightForward(result, config.outfitFeedbackNotice, coverDataUrl))
+    },
     {
       quote: (session) => {
         if (!config.enableQuote) return false

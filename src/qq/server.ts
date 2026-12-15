@@ -4,6 +4,7 @@ import path from 'path'
 import type { Context } from 'koishi'
 import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
+import { retryAsync } from '../utils/retry'
 
 const IMAGE_CACHE_DIR_NAME = 'skykid-height-cosmetic-query'
 const IMAGE_CACHE_ROUTE = '/skykid-height-cosmetic-query/cache'
@@ -51,32 +52,59 @@ export function registerQQMarkdownImageServerRoute(ctx: Context, config?: Config
       return
     }
 
-    const iconsDir = path.join(getQQMarkdownImageCacheDir(ctx.baseDir), 'icons')
-    const fileName = `${item}_${id}_${size}.png`
-    const filePath = path.join(iconsDir, fileName)
-
     koaCtx.set('Cache-Control', 'public, max-age=604800, immutable')
     koaCtx.type = 'image/png'
 
-    if (existsSync(filePath)) {
-      koaCtx.body = createReadStream(filePath)
-      return
-    }
-
     try {
-      await mkdir(iconsDir, { recursive: true })
-      const baseUrl = String(config?.imageApiBaseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
-      const response = await ctx.http.get<ArrayBuffer>(
-        `${baseUrl}/img/cosmetic/${encodeURIComponent(item)}/${encodeURIComponent(id)}?size=${encodeURIComponent(size)}`,
-        { responseType: 'arraybuffer', timeout: 10000 },
-      )
-      const buffer = Buffer.from(response)
-      await writeFile(filePath, buffer)
-      koaCtx.body = buffer
+      const filePath = await ensureCosmeticIconCache(ctx, config, item, id, size)
+      koaCtx.body = createReadStream(filePath)
     } catch {
       koaCtx.status = 502
     }
   })
+}
+
+/**
+ * 🎨 向 FastAPI 请求装扮图标；失败最多重试 2 次。
+ */
+export async function fetchCosmeticIconBuffer(
+  ctx: Context,
+  config: Config | undefined,
+  item: string,
+  id: string,
+  size: string,
+): Promise<Buffer> {
+  const baseUrl = String(config?.imageApiBaseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
+  const targetUrl = `${baseUrl}/img/cosmetic/${encodeURIComponent(item)}/${encodeURIComponent(id)}?size=${encodeURIComponent(size)}`
+  return retryAsync(async () => {
+    const response = await ctx.http.get<ArrayBuffer>(targetUrl, {
+      responseType: 'arraybuffer',
+      timeout: 10000,
+    })
+    const buffer = Buffer.from(response)
+    if (!buffer.length) throw new Error('装扮图标 API 返回空图片')
+    return buffer
+  }, 2)
+}
+
+/**
+ * 💾 确保装扮图标已缓存到本地；未命中时带重试拉取并写入缓存。
+ */
+export async function ensureCosmeticIconCache(
+  ctx: Context,
+  config: Config | undefined,
+  item: string,
+  id: string,
+  size: string,
+): Promise<string> {
+  const iconsDir = path.join(getQQMarkdownImageCacheDir(ctx.baseDir), 'icons')
+  const filePath = path.join(iconsDir, `${item}_${id}_${size}.png`)
+  if (existsSync(filePath)) return filePath
+
+  const buffer = await fetchCosmeticIconBuffer(ctx, config, item, id, size)
+  await mkdir(iconsDir, { recursive: true })
+  await writeFile(filePath, buffer)
+  return filePath
 }
 
 /**
