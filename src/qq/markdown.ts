@@ -66,7 +66,7 @@ function buildMarkdownPayload(session: Session, markdown: string, keyboard?: obj
 function buildRawMarkdownAttrs(markdown: string, keyboard?: object | null) {
   const attrs: any = { content: markdown }
   if ((keyboard as any)?.rows?.length) {
-    attrs.keyboard = keyboard
+    attrs.keyboard = { content: keyboard }
   }
   return attrs
 }
