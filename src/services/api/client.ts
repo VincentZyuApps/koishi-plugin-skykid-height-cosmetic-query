@@ -5,6 +5,11 @@ import type { HeightResult, PowChallenge } from '../../types'
 import { buildPowToken } from './pow'
 
 /**
+ * ⚠️ 上游 sky.cesgao.cn 好友码查询 API 已失效（G 了）。
+ * 作者后续考虑将本目录（src/services/api）相关源码标记为弃用、直接移除，或替换为自建类似效果的 API。
+ */
+
+/**
  * 🧭 规范化光遇好友码为 4-4-4 格式。
  */
 export function normalizeFriendCode(raw: string): string {

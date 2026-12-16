@@ -81,9 +81,16 @@ export const usage = `
   <p style="margin: 4px 0;">💬 插件使用问题 / 🐛 Bug反馈 / 👨‍💻 插件开发交流，欢迎加入 awa群-zyu建的qq群：<b style="color: #12B7F5;">1085190201</b> 🎉</p>
   <p style="margin: 4px 0;">💡 在群里直接艾特我，回复的更快哦~ ✨</p>
 
+  <blockquote style="margin: 14px 0; padding: 10px 14px; border-left: 5px solid #dc2626; border-radius: 6px; background: rgba(220, 38, 38, 0.08); line-height: 1.6;">
+    <b style="color: #dc2626;">⚠️ 好友码联网查询 API 已失效（G 了）：</b><br>
+    • 原 <code>sky.cesgao.cn</code> 好友码查询接口已不可用，依赖 <code>src/services/api</code> 的传统好友码模式暂时无法使用。<br>
+    • 作者后续考虑将 <code>src/services/api</code> 相关源代码标记为弃用、直接移除，或自建类似效果的 API 替代。<br>
+    • 当前请优先使用下方 <b>离线扫码链接 / 二维码图片</b> 本地解析，不消耗好友码且不依赖外部接口。
+  </blockquote>
+
   <blockquote style="margin: 14px 0; padding: 10px 14px; border-left: 5px solid #0284c7; border-radius: 6px; background: rgba(2, 132, 199, 0.08); line-height: 1.6;">
     <b style="color: #0284c7;">💡 多模态与双模式查询能力：</b><br>
-    • 支持光遇<b>好友码联网查询</b>（基于 <code>sky.cesgao.cn</code>，会消耗一次性好友码）<br>
+    • 原支持光遇<b>好友码联网查询</b>（基于 <code>sky.cesgao.cn</code>，⚠️ 该上游 API 已 G/失效，会消费一次性好友码）<br>
     • 支持<b>离线扫码链接与名片二维码图片解析</b>（支持 <code>https://sky.thatg.co/o=...</code> 或游戏内二维码截图，纯本地零外部依赖秒级解码，不消耗好友码）<br>
     • 支持<b>直接传参</b>、<b>消息引用 (Quote)</b> 与 <b>交互等待 (Prompt)</b> 三种灵活输入途径
   </blockquote>
@@ -92,10 +99,10 @@ export const usage = `
   <details style="${detailsStyle}">
     <summary style="${summaryStyle}"><b style="color: #0284c7;">🔍 两种查询数据模式说明（好友码 vs 离线扫码/二维码图片）</b></summary>
     <div style="${detailsBodyStyle}">
-      <p style="margin: 4px 0;"><b>1️⃣ 传统好友码模式（联网查询）：</b></p>
+      <p style="margin: 4px 0;"><b>1️⃣ 传统好友码模式（联网查询，⚠️ 上游 API 已 G）：</b></p>
       <ul style="margin: 4px 0; padding-left: 20px;">
         <li><b>输入格式：</b>光遇一次性好友码，如 <code>ABCD-EFGH-IJKL</code> 或 12 位无横杠码 <code>ABCDEFGHIJKL</code>。</li>
-        <li><b>行为机制：</b>通过 POW 运算向 <code>sky.cesgao.cn</code> 发起查询，<b>默认 <code>action=delete</code> 会消费一次性好友码</b>。</li>
+        <li><b>行为机制：</b>原本通过 POW 运算向 <code>sky.cesgao.cn</code> 发起查询（默认 <code>action=delete</code> 会消费一次性好友码）。<b>⚠️ 该上游 API 已失效/停用，依赖 <code>src/services/api</code> 的好友码查询暂不可用；作者后续考虑将该部分源码标记为弃用、直接移除，或自建类似效果的 API 替代。</b></li>
       </ul>
       <p style="margin: 8px 0 4px 0;"><b>2️⃣ 离线扫码与二维码图片模式（零依赖本地秒解，不耗好友码）：</b></p>
       <ul style="margin: 4px 0; padding-left: 20px;">
@@ -172,7 +179,7 @@ export const usage = `
 
   <blockquote style="margin: 16px 0 6px 0; padding: 12px 16px; border-left: 5px solid #eab308; border-radius: 6px; background: rgba(234, 179, 8, 0.1); color: var(--k-text-dark, inherit); line-height: 1.6;">
     <b>⚠️ 友情提示：</b><br>
-    • 好友码模式默认参数 <code>action=delete</code> 会消费一次性好友码；<br>
+    • 原好友码模式默认参数 <code>action=delete</code> 会消费一次性好友码；⚠️ 但上游 <code>sky.cesgao.cn</code> API 已 G/失效，依赖 <code>src/services/api</code> 的好友码查询暂不可用，作者后续考虑将该部分源码标记弃用、移除或自建类似 API；<br>
     • 若想反复查看同一身高的装扮或避免好友码被销毁，推荐使用 <code>https://sky.thatg.co/o=...</code> 离线扫码链接进行查询；<br>
     • 若发现装扮物品的中文标注或图标图片显示有误或缺失 🎒，欢迎加入<a href="https://qm.qq.com/q/rvrRosfKMw" target="_blank" style="color: #0284c7; font-weight: bold; text-decoration: underline;">交流 Q 群</a>（<b style="color: #12B7F5;">1085190201</b>）或联系作者 <a href="https://vincentzyu-vitepress.pages.dev/" target="_blank" style="color: #0284c7; font-weight: bold; text-decoration: underline;">@VincentZyu</a>（QQ：<b>1830540513</b>）反馈更正 🛠️ 感谢光崽们的支持与陪伴 ✨🕯️；<br>
     • 完整且详细的配置项说明文档请移步至本插件的 <a href="https://github.com/VincentZyuApps/koishi-plugin-skykid-height-cosmetic-query#readme" target="_blank" style="color: #0284c7; font-weight: bold; text-decoration: underline;">GitHub README.md</a> 在线查看。

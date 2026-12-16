@@ -157,12 +157,12 @@ export interface Config {
 
 export const Config: Schema<Config> = Schema.intersect([
   Schema.object({
-    baseUrl: Schema.string().role('link').default('https://sky.cesgao.cn').description('🌐 sky.cesgao.cn 基础地址'),
+    baseUrl: Schema.string().role('link').default('https://sky.cesgao.cn').description('🌐 sky.cesgao.cn 基础地址（⚠️ 该上游好友码 API 已 G/失效；作者后续考虑将 src/services/api 标记弃用、移除或自建类似 API 替代）'),
     powChallengePathSuffix: Schema.string().default('/web/v1/pow/challenge').disabled().description('🧩 POW challenge 接口相对路径<i>（固定接口，暂不可修改）</i>'),
     queryHeightPathSuffix: Schema.string().default('/web/v1/query').disabled().description('📡 身高查询接口相对路径<i>（固定接口，暂不可修改）</i>'),
     httpTimeout: Schema.number().min(5).max(300).step(1).default(75).description('⏱️ HTTP 总超时时间（秒）'),
     queryTimeout: Schema.number().min(5).max(300).step(1).default(60).description('⌛ 提交给查询接口的 timeout 参数（秒）'),
-    queryAction: Schema.string().default('delete').description('⚠️ 提交给查询接口的 action 参数。默认 delete，会消费一次性好友码'),
+    queryAction: Schema.string().default('delete').description('⚠️ 提交给查询接口的 action 参数。默认 delete，会消费一次性好友码（⚠️ 上游 API 已 G，此项后续可能随旧好友码接口一并弃用/移除）'),
     powMaxNonce: Schema.number().min(1000).max(100000000).step(1000).default(20000000).description('🧮 POW 最大尝试 nonce'),
     sendRunningTip: Schema.boolean().default(true).description('💬 查询前是否发送“正在查询”提示'),
     userAgent: Schema.string().role('textarea', { rows: [2, 4] }).default(DEFAULT_USER_AGENT).description('🧭 请求 User-Agent'),
@@ -187,7 +187,7 @@ export const Config: Schema<Config> = Schema.intersect([
         '✅ <b>开启（推荐）</b>：发送前进行轻量探测（3~5s 超时），选用第一个 200 直出、无重定向且为图片的可用链接，带有内存缓存；',
         'ℹ️ <b>关闭</b>：直接按列表顺序使用第一个非空 Base URL 拼接。',
       ].join('<br/>')),
-  }).description('🌐 后端设置'),
+  }).description('🌐 后端设置（⚠️ 原 sky.cesgao.cn 好友码 API 已 G；作者后续考虑将 src/services/api 标记弃用、移除或自建类似 API；离线扫码不受影响）'),
 
   Schema.intersect([
     Schema.object({
@@ -271,7 +271,7 @@ export const Config: Schema<Config> = Schema.intersect([
   }).description('💬 通用输出设置'),
 
   Schema.object({
-    enablePromptInput: Schema.boolean().default(true).description('缺少参数时是否启用多轮交互等待输入（支持发送图片二维码、离线链接或好友码）'),
+    enablePromptInput: Schema.boolean().default(true).description('缺少参数时是否启用多轮交互等待输入（支持发送图片二维码、离线链接或旧好友码；⚠️ 好友码上游 API 已 G/失效）'),
     promptTimeout: Schema.natural().default(30).description('交互式等待用户输入的超时时间（秒）'),
     promptExitWords: Schema.array(String).role('table').default(['取消', 'exit', 'quit', '0', '-1']).description('交互式等待时主动取消查询的关键词列表（忽略大小写与首尾空格）'),
   }).description('⏳ 交互式输入与二维码设置'),
@@ -310,7 +310,7 @@ export const Config: Schema<Config> = Schema.intersect([
   }).description('⚡ Takumi wasm 出图设置'),
 
   Schema.object({
-    imageApiBaseUrl: Schema.string().role('link').default('http://127.0.0.1:60704').description('🌐 外部出图 API 基础地址。同机运行时通常填 http://127.0.0.1:60704；跨机器运行时填 API 所在机器地址。'),
+    imageApiBaseUrl: Schema.string().role('link').default('https://cf-skykid-height-cosmetic-image.vincentzyu233.cn').description('🌐 外部出图 API 基础地址。默认使用公开的 Cloudflare 线路地址；本机同机调试也可填 http://127.0.0.1:60704。'),
     imageApiPath: Schema.string().default('/img/render').description('🖼️ 外部出图 API 图片路径，默认对接 Fastapi Pillow画图后端的 /img/render'),
     imageApiTimeout: Schema.number().min(1).max(300).step(1).default(60).description('⏱️ 外部出图 API 请求超时时间（秒）'),
     imageApiWidth: Schema.number().min(1).max(3840).step(1).default(1920).description('📐 传给外部出图 API 的 bg_x 输出宽度'),
