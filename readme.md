@@ -25,9 +25,11 @@
 <p>💬 插件使用问题 / 🐛 Bug反馈 / 👨‍💻 插件开发交流，欢迎加入QQ群：<b>1085190201</b> 🎉</p>
 <p>💡 在群里直接艾特我，回复的更快哦~ ✨</p>
 
-🌌 查询国服光遇的玩家身高信息捏。支持 **好友码联网查询**（基于 `sky.cesgao.cn`）与 **离线扫码链接解析**（`https://sky.thatg.co/o=...`）。
+🌌 查询国服光遇的玩家身高信息捏。当前推荐使用 **离线扫码链接解析**（`https://sky.thatg.co/o=...`）；原 **好友码联网查询**（基于 `sky.cesgao.cn`）因上游 API 已 G 暂不可用。
 
-- `【好友码】`：光遇一次性好友码，例如 `ABCD-EFGH-IJKL`。也支持不带横杠的 12 位好友码（默认 `action=delete` 会消费好友码）。
+> ⚠️ **好友码联网查询 API 已失效（G 了）**：原 `sky.cesgao.cn` 好友码查询接口已不可用，依赖 `src/services/api` 的传统好友码模式暂时无法使用。作者后续考虑将该部分源代码标记为弃用、直接移除，或自建类似效果的 API 替代。请优先使用下方的离线扫码链接 / 二维码图片本地解析。
+
+- `【好友码】`：光遇一次性好友码，例如 `ABCD-EFGH-IJKL`。也支持不带横杠的 12 位好友码（默认 `action=delete` 会消费好友码）。⚠️ 上游 `sky.cesgao.cn` API 已 G，该模式暂不可用，后续可能弃用/移除 `src/services/api` 或改为自建类似 API。
 - `【扫码链接】`：以 `https://sky.thatg.co/o=` 开头的完整链接。本地零外部依赖极速解码，**不消耗好友码**，安全快捷。
 
 ## 📌 指令
@@ -100,7 +102,7 @@ QQ Markdown 相关输出仅支持 Koishi 的 QQ 官方 Bot 平台，非 QQ 平�
 
 ## 📱 线下活动外观二维码获取指引
 
-若没有生成好友码，也可直接截取游戏内“线下活动外观二维码”直接发送给机器人识别测算：
+若没有生成好友码（或好友码接口失效），可直接截取游戏内“线下活动外观二维码”直接发送给机器人识别测算：
 
 <p align="center">
   <img src="https://cdn.jsdelivr.net/gh/VincentZyuApps/koishi-plugin-skykid-height-cosmetic-query@main/docs/images/help/offline-qrcode/index.compact.png" width="600" alt="线下活动外观二维码获取指引">
@@ -239,14 +241,16 @@ flowchart TD
 
 ### 🌐 后端设置
 
+> ⚠️ 原 `sky.cesgao.cn` 好友码查询 API 已失效（G 了），下列与旧好友码接口相关的配置暂时无法提供查询服务；作者后续考虑将 `src/services/api` 相关源码标记为弃用、直接移除，或自建类似效果的 API 替代。离线扫码链接 / 二维码解析不受影响。
+
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
-| `baseUrl` | `string` | `https://sky.cesgao.cn` | `sky.cesgao.cn` 基础地址。 |
+| `baseUrl` | `string` | `https://sky.cesgao.cn` | `sky.cesgao.cn` 基础地址。⚠️ 该上游好友码 API 已 G，后续可能弃用/移除或替换为自建 API。 |
 | `powChallengePathSuffix` | `string` | `/web/v1/pow/challenge` | POW challenge 接口相对路径（固定接口，暂不可修改）。 |
 | `queryHeightPathSuffix` | `string` | `/web/v1/query` | 身高查询接口相对路径（固定接口，暂不可修改）。 |
 | `httpTimeout` | `number` | `75` | HTTP 总超时时间，单位秒。 |
 | `queryTimeout` | `number` | `60` | 提交给查询接口的 `timeout` 参数，单位秒。 |
-| `queryAction` | `string` | `delete` | 提交给查询接口的 `action` 参数；默认会消费一次性好友码。 |
+| `queryAction` | `string` | `delete` | 提交给查询接口的 `action` 参数；默认会消费一次性好友码。⚠️ 上游 API 已 G，此项后续可能随旧好友码接口一并弃用/移除。 |
 | `powMaxNonce` | `number` | `20000000` | POW 最大尝试 nonce。 |
 | `sendRunningTip` | `boolean` | `true` | 查询前是否发送“⏳ 正在查询”提示。 |
 | `userAgent` | `string` | `Edge/Chrome UA` | 请求查询接口时使用的 User-Agent。 |
@@ -325,7 +329,7 @@ flowchart TD
 
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
-| `enablePromptInput` | `boolean` | `true` | 缺少参数时是否启用多轮交互等待输入（支持发送图片二维码、离线链接或好友码）。 |
+| `enablePromptInput` | `boolean` | `true` | 缺少参数时是否启用多轮交互等待输入（支持发送图片二维码、离线链接或旧好友码；⚠️ 好友码上游 API 已 G/失效）。 |
 | `promptTimeout` | `number` | `30` | 交互式等待用户输入的超时时间，单位秒。 |
 | `promptExitWords` | `string[]` | `['取消', 'exit', 'quit', '0', '-1']` | 交互式等待时主动取消查询的关键词列表表格（忽略大小写与首尾空格）。 |
 
@@ -395,6 +399,8 @@ flowchart TD
 | `verboseConsoleLog` | `boolean` | `false` | 是否在控制台输出详细调试信息；QQ Markdown / 按钮跳过提醒默认不会输出到控制台。 |
 
 ## ⚠️ 注意
+
+> ⚠️ **好友码联网查询 API 已失效（G 了）**：原 `sky.cesgao.cn` 好友码查询接口已不可用，依赖 `src/services/api` 的传统好友码模式暂时无法使用。作者后续考虑将该部分源代码标记为弃用、直接移除，或自建类似效果的 API 替代。请优先使用离线扫码链接 / 二维码图片解析。
 
 > 默认 `queryAction=delete`，会消费一次性好友码。请只提交准备使用的好友码。
 
