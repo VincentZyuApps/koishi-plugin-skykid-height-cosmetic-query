@@ -310,7 +310,10 @@ export const Config: Schema<Config> = Schema.intersect([
   }).description('⚡ Takumi wasm 出图设置'),
 
   Schema.object({
-    imageApiBaseUrl: Schema.string().role('link').default('https://cf-skykid-height-cosmetic-image.vincentzyu233.cn').description('🌐 外部出图 API 基础地址。默认使用公开的 Cloudflare 线路地址；本机同机调试也可填 http://127.0.0.1:60704。'),
+    imageApiBaseUrl: Schema.string().role('link').default('https://cf-skykid-height-cosmetic-image.vincentzyu233.cn').description([
+      '🌐 <b>外部出图 API 基础地址。</b>',
+      '推荐线路：① 同机/局域网直连：<code>http://127.0.0.1:60704</code>（示例：<code>http://192.168.1.100:60704</code>）；② 公网 Cloudflare 默认线：<code>https://cf-skykid-height-cosmetic-image.vincentzyu233.cn</code>；③ 国内直连备用线：<code>https://skykid-height-cosmetic-image.vincentzyu233.cn</code>。',
+    ].join('<br/>')),
     imageApiPath: Schema.string().default('/img/render').description('🖼️ 外部出图 API 图片路径，默认对接 Fastapi Pillow画图后端的 /img/render'),
     imageApiTimeout: Schema.number().min(1).max(300).step(1).default(60).description('⏱️ 外部出图 API 请求超时时间（秒）'),
     imageApiWidth: Schema.number().min(1).max(3840).step(1).default(1920).description('📐 传给外部出图 API 的 bg_x 输出宽度'),
