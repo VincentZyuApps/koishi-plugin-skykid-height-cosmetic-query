@@ -2,7 +2,7 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本：**`0.2.8-rc.3+20261216`**
+> 🏷️ 当前版本：**`0.2.8-rc.4+20261217`**
 
 ---
 
@@ -132,7 +132,7 @@
   - 🛟 JSON 配置解析失败时自动回退到动态默认键盘
   - 🧱 qq 模块内部拼接帮助指令，避免反向依赖 command 模块
 
-## ❓ 0.1.11-beta.9+20260708（2026-07-09 · 帮助指令占位符优化）
+## ❓ 0.1.13-beta.11+20260709（2026-07-09 · 帮助指令占位符优化）
 
 ### 🔄 变更 (Changed)
 
@@ -285,14 +285,16 @@
 
 # 🚦 0.2.8-rc · 发布候选期（2026-12-16）
 
-## ⚙️ 0.2.8-rc.1（2026-12-16 · API 失效适配）
+## ⚙️ 0.2.8-rc.1+20261216（2026-12-16 · API 失效适配）
 
 ### 🔄 变更 (Changed)
 
 - 🌐 **`32be79a` feat(config)**: 更新默认出图 API 地址并在配置与 usage 中补充接口失效提示
-  - 📉 原好友码 `sky.cesgao.cn` API 已失效，package description 同步标注
-  - 🔌 `services/api/client.ts` 同步调整默认接口行为
-- 🏷️ **`1fbd662`** chore: 版本号升级至 `0.2.8-rc.1`
+  - `imageApiBaseUrl` 默认值从 `http://127.0.0.1:60704` 切换为公网 Cloudflare 线路 `https://cf-skykid-height-cosmetic-image.vincentzyu233.cn`，同机调试仍可手动填写本地地址
+  - 📉 原好友码 `sky.cesgao.cn` API 已失效：`package.json` description、`baseUrl`、`queryAction`、`enablePromptInput` 以及对应配置分组说明均补充失效/弃用提示
+  - 🔌 `src/services/api/client.ts` 顶部补充模块失效与后续弃用/移除/替换说明注释
+  - 💬 `src/usage.ts` 新增红色醒目告警块，并同步调整多模态能力、两种查询模式与底部友情提示，引导优先使用离线扫码链接 / 二维码图片
+- 🏷️ **`1fbd662`** chore: 版本号升级至 `0.2.8-rc.1+20261216`
 
 ## 📚 文档收尾（2026-12-16）
 
@@ -301,13 +303,13 @@
 - 🏅 **`9b72667` / `09687d4` / `9a8e7ff` / `35c0b42` / `80e1a6e`**: README 生态徽章系列优化——补充徽章与跨仓库链接、调整排版、npm 徽章加 logo、Koishi Forum 徽章改用 base64 Koishi 图标、npm 下载量徽章跳转 npm-stat
 - 📌 **`7060503`**: 填写 Koishi 论坛帖子 ID `13891`
 
-## 🐛 0.2.8-rc.2（2026-12-16 · 按钮丢失修复）
+## 🐛 0.2.8-rc.2+20261216（2026-12-16 · 按钮丢失修复）
 
 - 🔘 **`38815d2` fix(qq)**: 修复 Markdown 独立消息和图文回复的按钮丢失
   - 🧩 根因：`buildRawMarkdownAttrs` 中 keyboard 以对象形式直挂 `attrs.keyboard`，QQ 侧未正确识别
   - ✅ 修复：改为 `attrs.keyboard = { content: keyboard }` 包裹传递，独立 Markdown 消息与图文混排回复的按钮恢复显示
 
-## 📡 0.2.8-rc.3+20261216（2026-12-16 · 二维码识别增强 · 当前版本）
+## 📡 0.2.8-rc.3+20261216（2026-12-16 · 二维码识别增强）
 
 ### ✨ 新增 (Added)
 
@@ -323,7 +325,21 @@
 
 ### 🏷️ 版本
 
-- ⬆️ 版本号提升至 **`0.2.8-rc.3+20261216`**（当前版本）
+- ⬆️ 版本号提升至 **`0.2.8-rc.3+20261216`**
+
+## 🧭 0.2.8-rc.4+20261217（2026-12-17 · 出图 API 线路说明完善）
+
+### 🔄 变更 (Changed)
+
+- 🌐 **`src/config.ts`**: 完善 `imageApiBaseUrl` 配置说明，按推荐顺序列出三类线路：
+  1. 同机 / 局域网直连：`http://127.0.0.1:60704`（示例：`http://192.168.1.100:60704`）
+  2. 公网 Cloudflare 默认线：`https://cf-skykid-height-cosmetic-image.vincentzyu233.cn`
+  3. 国内直连备用线：`https://skykid-height-cosmetic-image.vincentzyu233.cn`
+- 🏷️ 默认值保持 Cloudflare 线路不变。
+
+### 🏷️ 版本
+
+- ⬆️ 版本号提升至 **`0.2.8-rc.4+20261217`**（当前版本）
 
 ---
 
