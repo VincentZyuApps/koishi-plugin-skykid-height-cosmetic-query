@@ -2,9 +2,14 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本：**`0.3.0-beta.9+20261218`**
+> 🏷️ 当前版本：**`0.3.0-beta.10+20261218`**
 
 ---
+
+## 0.3.0-beta.10+20261218 — 2026-12-18
+
+- 跟随 FastAPI 更新版本号和出图文档。后端补全 55 条中文名、为 5 条装扮补上季节前缀，并调整整图样式。
+- 插件运行逻辑、缓存格式与配置保持不变。已运行 beta.9 的实例可在 FastAPI 重启后直接查询新名称，无需重新构建或重启 Koishi。
 
 ## 0.3.0-beta.9+20261218 — 2026-12-18
 
