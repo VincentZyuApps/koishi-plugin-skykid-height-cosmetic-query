@@ -40,7 +40,6 @@ export async function sendQQMarkdown(
 function buildMarkdownPayload(session: Session, markdown: string, keyboard?: object | null) {
   const payload: any = {
     msg_type: 2,
-    content: '光遇身高装扮查询',
     markdown: { content: markdown },
   }
 

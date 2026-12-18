@@ -7,8 +7,8 @@ param()
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Net.Http
 
-$OutfitId = "772190650"
-$RenderPath = "/img/render?bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
+$OutfitId = "956064331"
+$RenderPath = "/img/render?body_id=956064331&bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
 
 $PublicLines = [ordered]@{
     "CF 保护主线路 (推荐)" = "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn"

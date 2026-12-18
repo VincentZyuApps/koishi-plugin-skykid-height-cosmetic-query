@@ -1,6 +1,7 @@
 import type { HeightResult } from '../types'
+import type { OutfitSlot } from '../outfit'
 
-export const outfitLabels: [string, string][] = [
+export const outfitLabels: [OutfitSlot, string][] = [
   ['body', '裤子'],
   ['hair', '发型'],
   ['mask', '面具'],
@@ -34,11 +35,12 @@ export function numberText(value: unknown): string {
  */
 export function generateHeightText(result: HeightResult, feedbackNotice?: string): string {
   const data = result.data
+  const view = getHeightView(result)
   const lines = [
     ...(result.dryRun ? ['🧪⚠️ 假数据测试模式：仅用于测试文字格式/图片样式，不是真实查询结果。', '=================='] : []),
     `✅ 状态：${result.message}`,
     '==================',
-    `🧾 好友码 / url中o参数：${result.code}`,
+    `🧾 ${view.codeLabel}：${result.code}`,
     `🆔 UUID：${valueText(data.uuid)}`,
     `🕒 查询时间：${formatDate(result.queriedAt)}`,
     '==================',
@@ -50,18 +52,11 @@ export function generateHeightText(result: HeightResult, feedbackNotice?: string
     `⬇️ 最矮身高：${numberText(data.min_height)}`,
   ]
 
-  if (data.outfit && typeof data.outfit === 'object' && Object.keys(data.outfit).length) {
+  if (view.outfitRows.length) {
     lines.push('==================', '🎒 装扮信息')
-    for (const [key, label] of outfitLabels) {
-      lines.push(`🏷️ ${label}：${valueText(data.outfit[key])}`)
-    }
+    for (const [label, value] of view.outfitRows) lines.push(`🏷️ ${label}：${value}`)
   }
-
-  if (result.dryRun) {
-    lines.push('==================', '🧪 这是假数据，仅用于测试输出样式。')
-  } else {
-    lines.push('==================', '⚠️ 说明：该接口默认 action=delete，会消费一次性好友码。', '📌 数据仅供参考，请以游戏内实际情况为准。')
-  }
+  lines.push('==================', view.notice)
 
   if (feedbackNotice) {
     lines.push('==================', feedbackNotice)
@@ -70,26 +65,37 @@ export function generateHeightText(result: HeightResult, feedbackNotice?: string
   return lines.join('\n')
 }
 
-/**
- * 📋 生成图片和转发输出共用的行数据。
- */
-export function generateHeightRows(result: HeightResult): [string, string][] {
-  const data = result.data
-  const rows: [string, string][] = [
-    ['好友码 / url中o参数', result.code],
-    ['UUID', valueText(data.uuid)],
-    ['体型值', numberText(data.body_size)],
-    ['身高值', numberText(data.height_value)],
-    ['当前身高', numberText(data.current_height)],
-    ['最高身高', numberText(data.max_height)],
-    ['最矮身高', numberText(data.min_height)],
-  ]
-
-  if (data.outfit && typeof data.outfit === 'object' && Object.keys(data.outfit).length) {
-    for (const [key, label] of outfitLabels) rows.push([label, valueText(data.outfit[key])])
+/** 展示标签仅负责排版。装扮、身高和身份分开，避免把好友码算作第 11 件装扮。 */
+export function getHeightView(result: HeightResult) {
+  const { data } = result
+  const codeLabel = result.source === 'offline' ? '扫码摘要' : '好友码'
+  const uuid = valueText(data.uuid)
+  const identityRows: [string, string][] = [[codeLabel, result.code], ['UUID', uuid]]
+  const metrics = {
+    body_size: numberText(data.body_size),
+    height_value: numberText(data.height_value),
+    current_height: numberText(data.current_height),
+    max_height: numberText(data.max_height),
+    min_height: numberText(data.min_height),
   }
-
-  return rows
+  const otherMetrics: [string, string][] = [
+    ['体型值', metrics.body_size], ['身高值', metrics.height_value],
+    ['最高身高', metrics.max_height], ['最矮身高', metrics.min_height],
+  ]
+  const heightRows: [string, string][] = [
+    ...otherMetrics.slice(0, 2), ['当前身高', metrics.current_height], ...otherMetrics.slice(2),
+  ]
+  const outfits = outfitLabels.some(([slot]) => data.outfit?.[slot] != null || data.outfitIds?.[slot] != null)
+    ? outfitLabels.map(([slot, label]) => {
+      const id = data.outfitIds?.[slot]
+      return { slot, label, id, value: valueText(data.outfit?.[slot], id ? `ID ${id}` : '未知') }
+    })
+    : []
+  const outfitRows: [string, string][] = outfits.map(({ label, value }) => [label, value])
+  const notice = result.dryRun ? '🧪 这是假数据，仅用于测试输出样式。'
+    : result.source === 'friend' ? '⚠️ action=delete 会消费一次性好友码。数据仅供参考。'
+    : '📌 离线扫码解析，数据仅供参考，请以游戏内实际情况为准。'
+  return { codeLabel, uuid, identityRows, metrics, otherMetrics, heightRows, outfits, outfitRows, notice }
 }
 
 /**

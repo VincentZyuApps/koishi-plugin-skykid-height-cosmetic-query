@@ -4,9 +4,7 @@ import path from 'path'
 import type { Context } from 'koishi'
 import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
-import { retryAsync } from '../utils/retry'
-
-const IMAGE_CACHE_DIR_NAME = 'skykid-height-cosmetic-query'
+import { iconRequest, readIcon, IMAGE_CACHE_DIR_NAME } from './cache'
 const IMAGE_CACHE_ROUTE = '/skykid-height-cosmetic-query/cache'
 export const ICON_CACHE_ROUTE = '/skykid-height-cosmetic-query/icon'
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpeg', '.jpg', '.webp'])
@@ -14,7 +12,7 @@ const IMAGE_EXTENSIONS = new Set(['.png', '.jpeg', '.jpg', '.webp'])
 /**
  * 🌐 注册 QQ Markdown 内联图片缓存 HTTP 路由。
  */
-export function applyQQServices(ctx: Context, config?: Config) {
+export function applyQQServices(ctx: Context, config: Config) {
   ctx.inject(['server'], (ctx) => {
     registerQQMarkdownImageServerRoute(ctx, config)
   })
@@ -23,12 +21,12 @@ export function applyQQServices(ctx: Context, config?: Config) {
 /**
  * 🛣️ 暴露本地缓存图片，供 QQ Markdown 通过公网 URL 访问。
  */
-export function registerQQMarkdownImageServerRoute(ctx: Context, config?: Config) {
+export function registerQQMarkdownImageServerRoute(ctx: Context, config: Config) {
   const server = (ctx as any).server
   if (!server) return
   server.get(`${IMAGE_CACHE_ROUTE}/:name`, async (koaCtx: any) => {
     const filename = path.basename(String(koaCtx.params.name || ''))
-    if (!filename) {
+    if (!IMAGE_EXTENSIONS.has(path.extname(filename).toLowerCase())) {
       koaCtx.status = 404
       return
     }
@@ -43,68 +41,22 @@ export function registerQQMarkdownImageServerRoute(ctx: Context, config?: Config
     koaCtx.body = createReadStream(filePath)
   })
 
+  if (!config.qqMarkdownEmbedApiImageProxy || config.qqMarkdownImageStorageMode !== 'server') return
   server.get(`${ICON_CACHE_ROUTE}/:item/:id`, async (koaCtx: any) => {
-    const item = String(koaCtx.params.item || '').trim()
-    const id = String(koaCtx.params.id || '').trim()
-    const size = String(koaCtx.query.size || 'minimal').trim()
-    if (!item || !id) {
-      koaCtx.status = 404
+    const request = iconRequest(config, koaCtx.params.item, koaCtx.params.id, koaCtx.query.size ?? 'minimal')
+    if (!request) {
+      koaCtx.status = 400
       return
     }
-
-    koaCtx.set('Cache-Control', 'public, max-age=604800, immutable')
-    koaCtx.type = 'image/png'
-
     try {
-      const filePath = await ensureCosmeticIconCache(ctx, config, item, id, size)
-      koaCtx.body = createReadStream(filePath)
+      const { buffer, maxAge } = await readIcon(ctx, config, request)
+      koaCtx.set('Cache-Control', maxAge ? `public, max-age=${maxAge}` : 'no-store')
+      koaCtx.type = 'image/png'
+      koaCtx.body = buffer
     } catch {
       koaCtx.status = 502
     }
   })
-}
-
-/**
- * 🎨 向 FastAPI 请求装扮图标；失败最多重试 2 次。
- */
-export async function fetchCosmeticIconBuffer(
-  ctx: Context,
-  config: Config | undefined,
-  item: string,
-  id: string,
-  size: string,
-): Promise<Buffer> {
-  const baseUrl = String(config?.imageApiBaseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
-  const targetUrl = `${baseUrl}/img/cosmetic/${encodeURIComponent(item)}/${encodeURIComponent(id)}?size=${encodeURIComponent(size)}`
-  return retryAsync(async () => {
-    const response = await ctx.http.get<ArrayBuffer>(targetUrl, {
-      responseType: 'arraybuffer',
-      timeout: 10000,
-    })
-    const buffer = Buffer.from(response)
-    if (!buffer.length) throw new Error('装扮图标 API 返回空图片')
-    return buffer
-  }, 2)
-}
-
-/**
- * 💾 确保装扮图标已缓存到本地；未命中时带重试拉取并写入缓存。
- */
-export async function ensureCosmeticIconCache(
-  ctx: Context,
-  config: Config | undefined,
-  item: string,
-  id: string,
-  size: string,
-): Promise<string> {
-  const iconsDir = path.join(getQQMarkdownImageCacheDir(ctx.baseDir), 'icons')
-  const filePath = path.join(iconsDir, `${item}_${id}_${size}.png`)
-  if (existsSync(filePath)) return filePath
-
-  const buffer = await fetchCosmeticIconBuffer(ctx, config, item, id, size)
-  await mkdir(iconsDir, { recursive: true })
-  await writeFile(filePath, buffer)
-  return filePath
 }
 
 /**

@@ -1,11 +1,11 @@
 import type { HeightResult } from '../types'
-import { formatDate, generateHeightRows } from './gen_text'
+import { formatDate, getHeightView } from './gen_text'
 
 /**
  * 📨 生成 OneBot 合并转发 XML 消息。
  */
 export function generateHeightForward(result: HeightResult, feedbackNotice?: string, coverDataUrl?: string): string {
-  const rows = generateHeightRows(result)
+  const view = getHeightView(result)
 
   /**
    * 🧱 拼接单条合并转发节点。
@@ -19,18 +19,16 @@ export function generateHeightForward(result: HeightResult, feedbackNotice?: str
   const basic = [
     ...(result.dryRun ? ['🧪⚠️ 假数据测试模式：仅用于测试合并转发格式，不是真实查询结果。'] : []),
     `✅ 状态：${result.message}`,
-    `🧾 好友码：${result.code}`,
-    `🆔 UUID：${rows.find(([label]) => label === 'UUID')?.[1] || '未知'}`,
+    `🧾 ${view.codeLabel}：${result.code}`,
+    `🆔 UUID：${view.uuid}`,
     `🕒 查询时间：${formatDate(result.queriedAt)}`,
   ].join('\n')
 
-  const heightRows = rows
-    .filter(([label]) => ['体型值', '身高值', '当前身高', '最高身高', '最矮身高'].includes(label))
+  const heightRows = view.heightRows
     .map(([label, value]) => `📏 ${label}：${value}`)
     .join('\n')
 
-  const outfitRows = rows
-    .filter(([label]) => !['好友码', 'UUID', '体型值', '身高值', '当前身高', '最高身高', '最矮身高'].includes(label))
+  const outfitRows = view.outfitRows
     .map(([label, value]) => `🏷️ ${label}：${value}`)
     .join('\n')
 
@@ -47,7 +45,7 @@ export function generateHeightForward(result: HeightResult, feedbackNotice?: str
     addMessage('🌌 光遇身高查询', basic),
     addMessage('📏 身高信息', heightRows),
     outfitRows ? addMessage('🎒 装扮信息', outfitRows) : '',
-    addMessage('⚠️ 说明', result.dryRun ? '🧪 这是假数据，仅用于测试输出样式。' : '⚠️ 该接口默认 action=delete，会消费一次性好友码。\n📌 数据仅供参考，请以游戏内实际情况为准。'),
+    addMessage('⚠️ 说明', view.notice),
     feedbackNotice ? addMessage('📢 标注反馈', feedbackNotice) : '',
   ].filter(Boolean).join('\n')
 

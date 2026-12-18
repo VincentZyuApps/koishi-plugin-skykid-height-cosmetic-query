@@ -2,12 +2,8 @@ import { Context } from 'koishi'
 import type { Config, QQMarkdownCosmeticIconSizeType } from '../config'
 import { QQ_MARKDOWN_IMAGE_STORAGE_MODE } from '../config'
 import { uploadQQMarkdownImageViaAssets } from './assets'
-import {
-  ensureCosmeticIconCache,
-  fetchCosmeticIconBuffer,
-  ICON_CACHE_ROUTE,
-  resolveQQMarkdownImagePublicBaseUrl,
-} from './server'
+import { fetchIcon, iconRequest, readIcon } from './cache'
+import { ICON_CACHE_ROUTE, resolveQQMarkdownImagePublicBaseUrl } from './server'
 import { logInfo } from '../utils/logger'
 
 export const COSMETIC_ICON_PIXEL_MAP: Record<QQMarkdownCosmeticIconSizeType, number> = {
@@ -29,39 +25,24 @@ export async function resolveCosmeticIconUrl(
   outfitId: string | undefined,
   size: QQMarkdownCosmeticIconSizeType = 'minimal',
 ): Promise<string> {
-  const safeItem = String(item || '').trim()
-  const safeId = String(outfitId || 'none').trim()
-  const safeSize = size || 'minimal'
-
-  if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
-    try {
-      const buffer = await fetchCosmeticIconBuffer(ctx, config, safeItem, safeId, safeSize)
-      return await uploadQQMarkdownImageViaAssets(ctx, config, buffer, 'png')
-    } catch (error) {
-      logInfo(
-        ctx,
-        config,
-        `🎨 装扮图标获取失败（已重试 2 次），已省略图标并回退原始样式：${error instanceof Error ? error.message : String(error)}`,
-      )
-      return ''
-    }
-  }
-
-  // Server 模式：先确保缓存可用，失败则省略图标，避免 QQ Markdown 出现裂图
-  const publicBase = resolveQQMarkdownImagePublicBaseUrl(ctx, config)
-  if (!publicBase) return ''
+  const request = iconRequest(config, item, outfitId, size)
+  if (!request) return ''
+  const timestamp = config.qqMdCosmeticIconTimestampBuster ? `&t=${Math.floor(Date.now() / 1000)}` : ''
+  if (!config.qqMarkdownEmbedApiImageProxy) return request.url + timestamp
   try {
-    await ensureCosmeticIconCache(ctx, config, safeItem, safeId, safeSize)
+    if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
+      const { buffer } = await fetchIcon(ctx, request)
+      return await uploadQQMarkdownImageViaAssets(ctx, config, buffer, 'png')
+    }
+    const base = resolveQQMarkdownImagePublicBaseUrl(ctx, config)
+    if (!base || !(ctx as any).server) return ''
+    // 关闭缓存时仅在腾讯下载时拉取一次。
+    if (config.qqMdCosmeticIconCacheEnabled) await readIcon(ctx, config, request)
+    return base + ICON_CACHE_ROUTE + request.suffix + timestamp
   } catch (error) {
-    logInfo(
-      ctx,
-      config,
-      `🎨 装扮图标获取失败（已重试 2 次），已省略图标并回退原始样式：${error instanceof Error ? error.message : String(error)}`,
-    )
+    logInfo(ctx, config, `单品图标获取失败，保留文字：${error instanceof Error ? error.message : String(error)}`)
     return ''
   }
-  const timestampQuery = config.qqMdCosmeticIconTimestampBuster ? `&t=${Math.floor(Date.now() / 1000)}` : ''
-  return `${publicBase}${ICON_CACHE_ROUTE}/${encodeURIComponent(safeItem)}/${encodeURIComponent(safeId)}?size=${encodeURIComponent(safeSize)}${timestampQuery}`
 }
 
 /**

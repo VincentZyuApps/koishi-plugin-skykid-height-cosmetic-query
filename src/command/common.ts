@@ -259,7 +259,7 @@ export function registerHeightCommand(
         code = target.code
       }
 
-      const detailMessage = `🧾 命令详情 command=${commandName}, platform=${session.platform}, channel=${session.channelId}, user=${session.userId}, code=${code || ''}, dryRun=${dryRun}, enableDarkMode=${enableDarkMode ?? 'default'}, verbose=${verbose}`
+      const detailMessage = `🧾 命令详情 command=${commandName}, platform=${session.platform}, channel=${session.channelId}, user=${session.userId}, inputLength=${code?.length ?? 0}, dryRun=${dryRun}, enableDarkMode=${enableDarkMode ?? 'default'}, verbose=${verbose}`
       logInfo(ctx, config, `📨 身高查询命令触发：${commandName}`, detailMessage, verbose)
 
       if (verbose) {
@@ -275,9 +275,9 @@ export function registerHeightCommand(
       try {
         const result = dryRun ? createDryRunHeightResult() : await queryHeight(ctx, config, code)
         const elapsed = Date.now() - start
-        logInfo(ctx, config, `✅ 身高查询完成：${result.code}，耗时 ${elapsed}ms`, `✅ 查询完成 command=${commandName}, code=${result.code}, elapsed=${elapsed}ms, 开始生成输出`, verbose)
+        logInfo(ctx, config, `✅ 身高查询完成，耗时 ${elapsed}ms`, `✅ 查询完成 command=${commandName}, elapsed=${elapsed}ms, 开始生成输出`, verbose)
         const message = await handler(applyDisplayOptions(result, config), elapsed, commandOptions, session)
-        logInfo(ctx, config, `🖼️ 身高查询输出生成完成：${commandName}`, `🖼️ 输出生成完成 command=${commandName}, code=${result.code}`, verbose)
+        logInfo(ctx, config, `🖼️ 身高查询输出生成完成：${commandName}`, `🖼️ 输出生成完成 command=${commandName}`, verbose)
         if (message !== undefined) await replyResult(message as string | h | (string | h)[])
         await sendStandaloneQQButton(ctx, session, config)
       } catch (error) {
@@ -363,6 +363,7 @@ function applyDisplayOptions(result: HeightResult, config: Config): HeightResult
  */
 function shortenUnknownOutfitId(value: unknown): unknown {
   if (typeof value !== 'string') return value
+  if (/^ID \d{4,}$/.test(value)) return value.slice(0, 3 + UNKNOWN_OUTFIT_ID_PREVIEW_LENGTH) + '...'
   return value.replace(UNKNOWN_OUTFIT_ID_PATTERN, (_match, label: string, open: string, id: string, close: string) => {
     return `${label}${open}${id.slice(0, UNKNOWN_OUTFIT_ID_PREVIEW_LENGTH)}...${close}`
   })

@@ -2,7 +2,7 @@ import fs from 'fs'
 import type { Context } from 'koishi'
 import {} from 'koishi-plugin-puppeteer'
 import type { HeightResult } from '../types'
-import { formatDate, generateHeightRows } from './gen_text'
+import { formatDate, getHeightView } from './gen_text'
 
 /**
  * 🖼️ 使用 Puppeteer 打开 HTML 并截图成图片。
@@ -44,17 +44,16 @@ export async function renderHeightPptr(
  * 🧱 把查询结果拼成 Puppeteer 截图用的完整 HTML。
  */
 function generateHtml(result: HeightResult, options: { width: number; cardColorMode?: 'solid' | 'fixed' | 'random'; fontPath?: string; darkMode?: boolean }): string {
-  const rows = generateHeightRows(result)
+  const view = getHeightView(result)
   const t = theme(Boolean(options.darkMode))
-  const get = (label: string) => rows.find(([key]) => key === label)?.[1] || '未知'
-  const currentHeight = compactNumber(get('当前身高'), 5)
-  const bodySize = compactNumber(get('体型值'), 6)
-  const heightValue = compactNumber(get('身高值'), 5)
-  const maxHeight = compactNumber(get('最高身高'), 5)
-  const minHeight = compactNumber(get('最矮身高'), 5)
-  const outfitRows = rows.filter(([label]) => !['好友码', 'UUID', '体型值', '身高值', '当前身高', '最高身高', '最矮身高'].includes(label))
+  const currentHeight = compactNumber(view.metrics.current_height, 5)
+  const bodySize = compactNumber(view.metrics.body_size, 6)
+  const heightValue = compactNumber(view.metrics.height_value, 5)
+  const maxHeight = compactNumber(view.metrics.max_height, 5)
+  const minHeight = compactNumber(view.metrics.min_height, 5)
+  const { outfitRows } = view
   const cardColorMode = options.cardColorMode || 'random'
-  const tone = (...parts: string[]) => resolveTone(cardColorMode, [result.code, get('UUID'), formatDate(result.queriedAt), ...parts].join('|'))
+  const tone = (...parts: string[]) => resolveTone(cardColorMode, [result.code, view.uuid, formatDate(result.queriedAt), ...parts].join('|'))
   const fontFace = options.fontPath && fs.existsSync(options.fontPath)
     ? `@font-face{font-family:'CustomFont';src:url(data:font/truetype;charset=utf-8;base64,${fs.readFileSync(options.fontPath).toString('base64')}) format('truetype');}`
     : ''
@@ -172,12 +171,12 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
         </div>
         <div class="identity">
           <div class="identity-row">
-            <div class="identity-key">好友码</div>
-            <div class="identity-value">${escapeHtml(get('好友码'))}</div>
+            <div class="identity-key">${view.codeLabel}</div>
+            <div class="identity-value">${escapeHtml(result.code)}</div>
           </div>
           <div class="identity-row">
             <div class="identity-key">UUID</div>
-            <div class="identity-value">${escapeHtml(get('UUID'))}</div>
+            <div class="identity-value">${escapeHtml(view.uuid)}</div>
           </div>
         </div>
       </div>
@@ -203,7 +202,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
     </section>` : ''}
 
     <div class="footer">
-      <div class="slogan">${result.dryRun ? '这是假数据，仅用于测试输出样式。' : 'action=delete 会消费一次性好友码 · 数据仅供参考，请以游戏内实际情况为准。'}</div>
+      <div class="slogan">${view.notice}</div>
       <div class="rule-mark"></div>
     </div>
   </main>

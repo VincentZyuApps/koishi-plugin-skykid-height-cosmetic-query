@@ -82,7 +82,7 @@ export interface Config {
   pptrCommandSuffix: string
   enableTakumiCommand: boolean
   takumiCommandSuffix: string
-  // ---------- 🌐 远程闭源 API 出图设置 ----------
+  // ---------- 🌐 开源可自建 API 出图设置 ----------
   enableApiCommand: boolean
   apiCommandSuffix: string
   // ---------- 💫 QQ Markdown 指令设置 ----------
@@ -148,6 +148,8 @@ export interface Config {
   qqMdStyleShowApiCover: boolean
   qqMdTableShowApiCover: boolean
   qqMdCosmeticIconSize: QQMarkdownCosmeticIconSizeType
+  qqMdCosmeticIconCacheEnabled: boolean
+  qqMdCosmeticIconCacheTtlMinutes: number
   qqMdCosmeticIconTimestampBuster: boolean
 
   // ----- 🛠️ 调试设置 -----
@@ -210,7 +212,7 @@ export const Config: Schema<Config> = Schema.intersect([
     Schema.object({
       enableTextCommand: Schema.boolean().default(true).description('📝 注册纯文本查询指令'),
       textCommandSuffix: Schema.string().default('text').description('📝 纯文本指令后缀'),
-      textShowApiCover: Schema.boolean().default(false).description([
+      textShowApiCover: Schema.boolean().default(true).description([
         '🖼️ <b>纯文本指令是否附加 FastAPI 封面图。</b>',
         '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始纯文本样式。',
       ].join('<br/>')),
@@ -219,7 +221,7 @@ export const Config: Schema<Config> = Schema.intersect([
     Schema.object({
       enableForwardCommand: Schema.boolean().default(true).description('📨 注册合并转发查询指令'),
       forwardCommandSuffix: Schema.string().default('forward').description('📨 合并转发指令后缀'),
-      forwardShowApiCover: Schema.boolean().default(false).description([
+      forwardShowApiCover: Schema.boolean().default(true).description([
         '🖼️ <b>合并转发指令是否在首节点附加 FastAPI 封面图。</b>',
         '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始合并转发样式。',
       ].join('<br/>')),
@@ -242,9 +244,9 @@ export const Config: Schema<Config> = Schema.intersect([
     }).description('🖼️ 本地开源渲染出图设置'),
 
     Schema.object({
-      enableApiCommand: Schema.boolean().default(false).description('🌐 注册远程闭源 FastAPI Pillow 后端出图查询指令'),
-      apiCommandSuffix: Schema.string().default('api').description('🌐 远程闭源 FastAPI Pillow 后端出图指令后缀'),
-    }).description('🌐 远程闭源 API 出图设置'),
+      enableApiCommand: Schema.boolean().default(true).description('🌐 注册开源可自建 FastAPI Pillow 后端出图查询指令'),
+      apiCommandSuffix: Schema.string().default('api').description('🌐 开源可自建 FastAPI Pillow 后端出图指令后缀'),
+    }).description('🌐 开源可自建 API 出图设置'),
 
     Schema.object({
       enableQqMdTableCommand: Schema.boolean().default(true).description('📊 注册 QQ Markdown 表格模式查询指令。仅 QQ 官方 Bot 平台支持，非 QQ 平台会按调试配置提示并跳过。'),
@@ -292,7 +294,7 @@ export const Config: Schema<Config> = Schema.intersect([
     pptrQuality: Schema.number().min(1).max(100).step(1).default(90).description('📏 Puppeteer 图片质量，png 无效'),
     pptrFontPath: Schema.string().role('textarea', { rows: [2, 4] }).default(DEFAULT_LXGW_WENKAI_PATH).description('🔤 Puppeteer 字体路径。默认展示 process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf；运行时自动映射到 ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf。留空则使用系统默认字体。'),
     pptrShowRenderInfo: Schema.boolean().default(true).description('📊 Puppeteer 回复中显示渲染耗时'),
-    pptrShowApiCover: Schema.boolean().default(false).description([
+    pptrShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>Puppeteer 指令是否附加 FastAPI 封面图。</b>',
       '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
     ].join('<br/>')),
@@ -303,7 +305,7 @@ export const Config: Schema<Config> = Schema.intersect([
     takumiDarkMode: Schema.boolean().default(false).description('🌙 Takumi 深色模式'),
     takumiFontPath: Schema.string().role('textarea', { rows: [2, 4] }).default(DEFAULT_LXGW_WENKAI_PATH).description('🔤 Takumi 字体路径。默认展示 process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf；运行时自动映射到 ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf。'),
     takumiShowRenderInfo: Schema.boolean().default(true).description('📊 Takumi 回复中显示渲染耗时'),
-    takumiShowApiCover: Schema.boolean().default(false).description([
+    takumiShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>Takumi 指令是否附加 FastAPI 封面图。</b>',
       '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
     ].join('<br/>')),
@@ -359,18 +361,18 @@ export const Config: Schema<Config> = Schema.intersect([
       .role('radio')
       .default(QQ_MARKDOWN_IMAGE_STORAGE_MODE.SERVER)
       .description([
-        '🖼️ Puppeteer / Takumi 本地出图转 QQ Markdown 内联图片时的公网 URL 生成模式。',
+        '🖼️ QQ Markdown 中本地图片、附加封面以及开启中转的 API 整图和单品图标的托管方式。',
         '<i><code>【📦 assets】</code>生成公网图片 URL。只能新增，不能删除，文件名由 assets 服务决定，通常无法自定义。</i>',
         '<i><code>【🌐 server】</code>从 ctx.baseDir/cache/skykid-height-cosmetic-query 暴露临时图片，并按数量上限仅保留最新图片。</i>',
-        'standalone、append-md-style、append-md-table 不使用此配置。',
+        '单独发送按钮不需要托管图片。',
       ].join('<br/>')),
     qqMarkdownImageSelfUrl: Schema.string().role('textarea', { rows: [2, 5] }).default('').description([
       '🌐 server 模式的公网 URL 覆盖值。',
       '示例：<code>http://【公网地址】:【端口】</code>。',
       '仅图片 URL 生成模式为 server 时生效；留空则回退 ctx.server.config.selfUrl。',
     ].join('<br/>')),
-    qqMarkdownImageMaxFiles: Schema.number().step(1).default(5).description([
-      '🧹 server 模式缓存图片数量上限。',
+    qqMarkdownImageMaxFiles: Schema.number().step(1).default(50).description([
+      '🧹 server 模式整图和封面合计数量上限，单品图标另行管理。',
       '缓存目录固定为 ctx.baseDir/cache/skykid-height-cosmetic-query；仅保留最新 N 张，填写 <= 0 表示不设置上限。',
     ].join('<br/>')),
     qqMarkdownHelpCommand: Schema.boolean().default(true).description([
@@ -380,10 +382,9 @@ export const Config: Schema<Config> = Schema.intersect([
     ].join('<br/>')),
     qqMarkdownEmbedApiImage: Schema.boolean().default(true).description('🌐 QQ 官方平台下，API 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
     qqMarkdownEmbedApiImageProxy: Schema.boolean().default(true).description([
-      '🌐 QQ 官方平台下，API 出图转 Markdown 时是否由 Koishi（asset 或 server 服务）中转托管。',
-      '✅ <b>默认开启</b>：当后端为局域网或内网地址（如 127.0.0.1:60704）时，自动拉取图片并转为公网可访问的 URL，避免腾讯服务器拉取失败裂图。',
-      '⚠️ <b>前置要求</b>：需要已配置好 <code>assets</code> 服务或 <code>server</code> 服务的公网访问地址（如frp穿透的 selfUrl）。',
-      'ℹ️ <b>关闭场景</b>：仅当上方 <code>imageApiBaseUrl</code> 填写的本身就是公网可直接访问的域名/IP 时，方可关闭此项直接直连。',
+      '🌐 QQ Markdown 中，是否由 Koishi 中转 FastAPI 主整图（.api）和单品图标（.md-style / .md-table）。',
+      '默认开启。自建内网 API 请配置 assets 或 server 的公网地址。关闭后直接使用 API URL，请确保腾讯可以访问。',
+      '六种附加封面各有独立开关。Markdown 中的附加封面与本地渲染图始终由 Koishi 托管，普通消息直接发送图片。',
     ].join('<br/>')),
     qqMarkdownEmbedPptrImage: Schema.boolean().default(true).description('🖼️ QQ 官方平台下，Puppeteer 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
     qqMarkdownEmbedTakumiImage: Schema.boolean().default(true).description('⚡ QQ 官方平台下，Takumi 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
@@ -395,11 +396,11 @@ export const Config: Schema<Config> = Schema.intersect([
       '📊 QQ Markdown 表格模式下，是否展示装扮物品小图标。',
       '⚠️ <b>前置要求</b>：同上，需配置好 <code>imageApi</code> 后端与可供腾讯 QQ 访问的公网环境（如frp）。',
     ].join('<br/>')),
-    qqMdStyleShowApiCover: Schema.boolean().default(false).description([
+    qqMdStyleShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>QQ Markdown 格式风格是否附加 FastAPI 封面图。</b>',
       '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
     ].join('<br/>')),
-    qqMdTableShowApiCover: Schema.boolean().default(false).description([
+    qqMdTableShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>QQ Markdown 表格模式是否附加 FastAPI 封面图。</b>',
       '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
     ].join('<br/>')),
@@ -411,6 +412,8 @@ export const Config: Schema<Config> = Schema.intersect([
       Schema.const(QQ_MARKDOWN_COSMETIC_ICON_SIZE.XLARGE).description('【🌟 xlarge】192×192 px 高清单品展示'),
       Schema.const(QQ_MARKDOWN_COSMETIC_ICON_SIZE.ORIGINAL).description('【📦 original】原始尺寸，不做任何压缩'),
     ]).role('radio').default(QQ_MARKDOWN_COSMETIC_ICON_SIZE.SMALL).description('📐 QQ Markdown 内联装扮图标尺寸规格。'),
+    qqMdCosmeticIconCacheEnabled: Schema.boolean().default(true).description('💾 仅 server 中转单品图标时使用磁盘缓存。关闭后每次访问实时取图。直连和 assets 不使用此缓存。'),
+    qqMdCosmeticIconCacheTtlMinutes: Schema.number().min(0).step(1).default(1440).description('🕒 单品图标缓存有效期（分钟）。默认一天，到期后下次访问刷新，0 表示永不过期。'),
     qqMdCosmeticIconTimestampBuster: Schema.boolean().default(false).experimental().description([
       '⏱️ <b>[实验性]</b> 装扮图标 URL 追加秒级 Unix 时间戳参数（<code>?t=...</code>）。',
       '⚠️ <b>使用场景</b>：如果发现 QQ 客户端中的装扮图标一直不刷新（显示的是历史本地缓存旧图），可以尝试打开此开关强制每次重新拉取最新图标。',

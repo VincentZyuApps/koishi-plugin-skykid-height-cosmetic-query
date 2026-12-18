@@ -40,28 +40,30 @@ export function registerPptrCommand(ctx: Context, config: Config) {
 
       if (isQQOfficialSession(session)) {
         if (config.qqMarkdownEmbedPptrImage) {
-          const imageUrl = await resolveQQMarkdownImageUrl(ctx, config, imageBuffer, config.pptrImageType)
-          const cover = coverBuffer ? await toMarkdownCover(ctx, config, coverBuffer) : null
-          const dimensions = fitImageDimensionsByWidth(
-            getImageDimensions(imageBuffer),
-            { maxWidth: 900, fallback: { width: Math.min(config.pptrWidth, 900), height: 1200 } },
-          )
-          const footers = [
-            config.pptrShowRenderInfo ? `📊 Puppeteer 渲染耗时：${elapsed}ms | 类型：${config.pptrImageType}` : undefined,
-            config.outfitFeedbackNotice || undefined,
-          ]
-          await sendQQMarkdownWithGuard(
-            ctx,
-            session,
-            config,
-            formatHeightImageMarkdown('🌌 光崽身高装扮查询', imageUrl, dimensions.width, dimensions.height, footers, cover || undefined),
-            shouldAppendButton ? buildHeightKeyboard(config) : null,
-            'pptr-image',
-          )
-          return
-        }
-
-        if (shouldAppendButton) {
+          try {
+            const imageUrl = await resolveQQMarkdownImageUrl(ctx, config, imageBuffer, config.pptrImageType)
+            const cover = coverBuffer ? await toMarkdownCover(ctx, config, coverBuffer) : null
+            const dimensions = fitImageDimensionsByWidth(
+              getImageDimensions(imageBuffer),
+              { maxWidth: 900, fallback: { width: Math.min(config.pptrWidth, 900), height: 1200 } },
+            )
+            const footers = [
+              config.pptrShowRenderInfo ? `📊 Puppeteer 渲染耗时：${elapsed}ms | 类型：${config.pptrImageType}` : undefined,
+              config.outfitFeedbackNotice || undefined,
+            ]
+            await sendQQMarkdownWithGuard(
+              ctx,
+              session,
+              config,
+              formatHeightImageMarkdown('🌌 光崽身高装扮查询', imageUrl, dimensions.width, dimensions.height, footers, cover || undefined),
+              shouldAppendButton ? buildHeightKeyboard(config) : null,
+              'pptr-image',
+            )
+            return
+          } catch (error) {
+            ctx.logger.warn('QQ Markdown 图片托管失败，改发普通图片。%s', error)
+          }
+        } else if (shouldAppendButton) {
           await notifyQQButtonSkip(ctx, session, config, 'append-pptr-image 需要 qqMarkdownEmbedPptrImage 开启。')
         }
       }

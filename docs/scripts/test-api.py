@@ -22,9 +22,9 @@ MAGENTA = "\033[95m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 
-OUTFIT_ID = "772190650"
+OUTFIT_ID = "956064331"
 RENDER_PATH = (
-    "/img/render?bg_x=1920&bg_y=1080"
+    "/img/render?body_id=956064331&bg_x=1920&bg_y=1080"
     "&currentHeight_txt=7.00000"
     "&scale_txt=1.23456"
     "&height_txt=0.5"

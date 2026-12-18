@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'fs'
 import { Renderer } from '@takumi-rs/wasm/node'
 import { container, text } from '@takumi-rs/helpers'
 import type { HeightResult, RenderTheme } from '../types'
-import { formatDate, generateHeightRows } from './gen_text'
+import { formatDate, getHeightView } from './gen_text'
 
 const rendererCache = new Map<string, Renderer>()
 
@@ -25,14 +25,13 @@ export async function renderHeightTakumi(
   result: HeightResult,
   options: { width: number; darkMode: boolean; fontPath?: string },
 ): Promise<Buffer> {
-  const rows = generateHeightRows(result)
-  const get = (label: string) => rows.find(([key]) => key === label)?.[1] || '未知'
-  const currentHeight = compactNumber(get('当前身高'), 5)
-  const bodySize = compactNumber(get('体型值'), 6)
-  const heightValue = compactNumber(get('身高值'), 5)
-  const maxHeight = compactNumber(get('最高身高'), 5)
-  const minHeight = compactNumber(get('最矮身高'), 5)
-  const outfitRows = rows.filter(([label]) => !['好友码', 'UUID', '体型值', '身高值', '当前身高', '最高身高', '最矮身高'].includes(label))
+  const view = getHeightView(result)
+  const currentHeight = compactNumber(view.metrics.current_height, 5)
+  const bodySize = compactNumber(view.metrics.body_size, 6)
+  const heightValue = compactNumber(view.metrics.height_value, 5)
+  const maxHeight = compactNumber(view.metrics.max_height, 5)
+  const minHeight = compactNumber(view.metrics.min_height, 5)
+  const { outfitRows } = view
   const width = Math.max(480, Math.round(options.width * 0.96))
   const rootPadding = 20
   const rootGap = 12
@@ -108,8 +107,8 @@ export async function renderHeightTakumi(
           gap: cardGap,
         },
         children: [
-          infoCard('好友码', get('好友码'), t, (width - rootPadding * 2 - cardGap) * 0.382, 80, 21),
-          infoCard('UUID', get('UUID'), t, (width - rootPadding * 2 - cardGap) * 0.618, 80, 19),
+          infoCard(view.codeLabel, result.code, t, (width - rootPadding * 2 - cardGap) * 0.382, 80, 21),
+          infoCard('UUID', view.uuid, t, (width - rootPadding * 2 - cardGap) * 0.618, 80, 19),
         ],
       }),
       container({
@@ -181,7 +180,7 @@ export async function renderHeightTakumi(
           }),
         ],
       })] : []),
-      text(result.dryRun ? '这是假数据，仅用于测试输出样式。' : '说明：该接口默认 action=delete，会消费一次性好友码。数据仅供参考。', {
+      text(view.notice, {
         fontSize: 16,
         color: t.accent,
         marginTop: 2,

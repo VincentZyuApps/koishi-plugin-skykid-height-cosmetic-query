@@ -35,28 +35,30 @@ export function registerTakumiCommand(ctx: Context, config: Config) {
 
       if (isQQOfficialSession(session)) {
         if (config.qqMarkdownEmbedTakumiImage) {
-          const imageUrl = await resolveQQMarkdownImageUrl(ctx, config, image, 'png')
-          const cover = coverBuffer ? await toMarkdownCover(ctx, config, coverBuffer) : null
-          const dimensions = fitImageDimensionsByWidth(
-            getImageDimensions(image),
-            { maxWidth: 900, fallback: { width: Math.min(config.takumiWidth, 900), height: 1200 } },
-          )
-          const footers = [
-            config.takumiShowRenderInfo ? `📊 Takumi 渲染耗时：${elapsed}ms` : undefined,
-            config.outfitFeedbackNotice || undefined,
-          ]
-          await sendQQMarkdownWithGuard(
-            ctx,
-            session,
-            config,
-            formatHeightImageMarkdown('🌌 光崽身高装扮查询', imageUrl, dimensions.width, dimensions.height, footers, cover || undefined),
-            shouldAppendButton ? buildHeightKeyboard(config) : null,
-            'takumi-image',
-          )
-          return
-        }
-
-        if (shouldAppendButton) {
+          try {
+            const imageUrl = await resolveQQMarkdownImageUrl(ctx, config, image, 'png')
+            const cover = coverBuffer ? await toMarkdownCover(ctx, config, coverBuffer) : null
+            const dimensions = fitImageDimensionsByWidth(
+              getImageDimensions(image),
+              { maxWidth: 900, fallback: { width: Math.min(config.takumiWidth, 900), height: 1200 } },
+            )
+            const footers = [
+              config.takumiShowRenderInfo ? `📊 Takumi 渲染耗时：${elapsed}ms` : undefined,
+              config.outfitFeedbackNotice || undefined,
+            ]
+            await sendQQMarkdownWithGuard(
+              ctx,
+              session,
+              config,
+              formatHeightImageMarkdown('🌌 光崽身高装扮查询', imageUrl, dimensions.width, dimensions.height, footers, cover || undefined),
+              shouldAppendButton ? buildHeightKeyboard(config) : null,
+              'takumi-image',
+            )
+            return
+          } catch (error) {
+            ctx.logger.warn('QQ Markdown 图片托管失败，改发普通图片。%s', error)
+          }
+        } else if (shouldAppendButton) {
           await notifyQQButtonSkip(ctx, session, config, 'append-takumi-image 需要 qqMarkdownEmbedTakumiImage 开启。')
         }
       }

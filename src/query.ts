@@ -3,6 +3,7 @@ import type { Config } from './config'
 import type { HeightResult } from './types'
 import { isSkyOfflineUrl, decodeSkyOfflineUrl } from './services/offline/decoder'
 import { queryHeightByFriendCode, normalizeFriendCode } from './services/api/client'
+import { collectOutfitIds } from './outfit'
 
 export { normalizeFriendCode }
 export const friendCodePattern = '[A-Za-z0-9]{4}(?:\\s*[-_—－]?\\s*[A-Za-z0-9]{4}){2}'
@@ -17,5 +18,9 @@ export async function queryHeight(ctx: Context, config: Config, rawInput: string
     return await decodeSkyOfflineUrl(ctx, config, input)
   }
 
-  return await queryHeightByFriendCode(ctx, config, input)
+  const result = await queryHeightByFriendCode(ctx, config, input)
+  // 旧接口可能只返回显示名。没有原始数字时不反查同名装扮。
+  result.source = 'friend'
+  result.data.outfitIds = collectOutfitIds(result.data.outfit ?? {})
+  return result
 }

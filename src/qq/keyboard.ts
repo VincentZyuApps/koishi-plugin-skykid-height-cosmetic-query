@@ -72,15 +72,33 @@ export const DEFAULT_QQ_MARKDOWN_KEYBOARD: KeyboardRows = {
  */
 export function buildHeightKeyboard(config: Config): KeyboardRows {
   const prefix = getCleanCommandPrefix(config)
-  let raw = String(config.qqMarkdownKeyboardJson || stringifyCompact(DEFAULT_QQ_MARKDOWN_KEYBOARD))
-  raw = raw.replace(/\$\{commandPrefix\}/g, prefix)
-
-  try {
-    const parsed = JSON.parse(raw)
-    if (parsed?.rows?.[0]?.buttons?.length) return parsed
-  } catch {}
-
-  return resolveKeyboardTemplate(DEFAULT_QQ_MARKDOWN_KEYBOARD, prefix)
+  const raw = config.qqMarkdownKeyboardJson?.trim()
+  if (raw && raw !== stringifyCompact(DEFAULT_QQ_MARKDOWN_KEYBOARD)) {
+    try {
+      const custom = resolveKeyboardTemplate(JSON.parse(raw), prefix)
+      if (custom?.rows?.[0]?.buttons?.length) return custom
+    } catch {}
+  }
+  const commands = new Map<string, [boolean, string]>([
+    ['帮助', [config.enableHelpCommand, config.helpCommandSuffix]],
+    ['api', [config.enableApiCommand, config.apiCommandSuffix]],
+    ['text', [config.enableTextCommand, config.textCommandSuffix]],
+    ['pptr', [config.enablePptrCommand, config.pptrCommandSuffix]],
+    ['takumi', [config.enableTakumiCommand, config.takumiCommandSuffix]],
+    ['md-style', [config.enableQqMdStyleCommand, config.qqMdStyleCommandSuffix]],
+    ['md-table', [config.enableQqMdTableCommand, config.qqMdTableCommandSuffix]],
+  ])
+  const keyboard = resolveKeyboardTemplate(DEFAULT_QQ_MARKDOWN_KEYBOARD, prefix)
+  for (const row of keyboard.rows) {
+    row.buttons = row.buttons.filter(({ action }) => {
+      if (!action.data.startsWith(prefix + '.')) return true
+      const command = commands.get(action.data.slice(prefix.length + 1))
+      if (!command) return true
+      action.data = prefix + '.' + command[1]
+      return command[0]
+    })
+  }
+  return { rows: keyboard.rows.filter(row => row.buttons.length) }
 }
 
 /**

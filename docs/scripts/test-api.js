@@ -11,9 +11,9 @@ const MAGENTA = '\u001b[95m'
 const BOLD = '\u001b[1m'
 const RESET = '\u001b[0m'
 
-const OUTFIT_ID = '772190650'
+const OUTFIT_ID = '956064331'
 const RENDER_PATH =
-  '/img/render?bg_x=1920&bg_y=1080' +
+  '/img/render?body_id=956064331&bg_x=1920&bg_y=1080' +
   '&currentHeight_txt=7.00000' +
   '&scale_txt=1.23456' +
   '&height_txt=0.5' +

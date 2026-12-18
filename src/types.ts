@@ -1,3 +1,5 @@
+import type { OutfitIds } from './outfit'
+
 export interface HeightData {
   uuid?: string
   body_size?: unknown
@@ -5,6 +7,7 @@ export interface HeightData {
   current_height?: unknown
   max_height?: unknown
   min_height?: unknown
+  outfitIds?: OutfitIds
   outfit?: Record<string, unknown>
 }
 
@@ -13,6 +16,7 @@ export interface HeightResult {
   message: string
   data: HeightData
   queriedAt: Date
+  source?: 'offline' | 'friend' | 'mock'
   dryRun?: boolean
 }
 

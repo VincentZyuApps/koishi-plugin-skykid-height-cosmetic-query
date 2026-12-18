@@ -1,3 +1,4 @@
+import { collectOutfitIds } from '../../outfit'
 import type { Context } from 'koishi'
 import type { Config } from '../../config'
 import type { HeightResult } from '../../types'
@@ -100,21 +101,15 @@ export async function decodeSkyOfflineUrl(ctx: Context, config: Config, rawUrl: 
   const maxHeight = calculateHeightIndex(2.0, scaleVal)
   const minHeight = calculateHeightIndex(-2.0, scaleVal)
 
-  // 提取装扮
-  const rawOutfits: Record<string, { id?: string | number } | string | number | undefined> = {}
-  const outfitKeys = ['body', 'wing', 'hair', 'mask', 'neck', 'feet', 'horn', 'face', 'prop', 'hat']
-  for (const k of outfitKeys) {
-    if (normalized[k] !== undefined) {
-      rawOutfits[k] = normalized[k]
-    }
-  }
-
-  const outfitMap = await resolveOutfitNames(ctx, config, rawOutfits)
+  // 查名失败时仍保留原始装扮身份，供封面和图标使用。
+  const outfitIds = collectOutfitIds(normalized)
+  const outfitMap = await resolveOutfitNames(ctx, config, outfitIds)
 
   const codeDisplay = `o=${payload.slice(0, 8)}...`
 
   return {
     code: codeDisplay,
+    source: 'offline',
     message: '离线扫码解析成功',
     data: {
       uuid: '无 (离线数据)',
@@ -124,6 +119,7 @@ export async function decodeSkyOfflineUrl(ctx: Context, config: Config, rawUrl: 
       max_height: Number(maxHeight.toFixed(5)),
       min_height: Number(minHeight.toFixed(5)),
       outfit: outfitMap,
+      outfitIds,
     },
     queriedAt: new Date(),
   }

@@ -3,9 +3,7 @@ import type { Config } from '../config'
 import type { HeightResult } from '../types'
 import { formatMarkdownCover, resolveMarkdownCover } from '../qq/cover'
 import { formatCosmeticIconMarkdown, resolveCosmeticIconUrl } from '../qq/icon'
-import { formatDate, generateHeightRows, outfitLabels } from './gen_text'
-
-const basicLabels = ['好友码', 'UUID', '体型值', '身高值', '当前身高', '最高身高', '最矮身高']
+import { formatDate, getHeightView } from './gen_text'
 
 /**
  * 📊 生成 QQ Markdown 表格模式内容。
@@ -16,26 +14,19 @@ export async function generateQqMdTable(
   result: HeightResult,
   feedbackNotice?: string,
 ): Promise<string> {
-  const rows = generateHeightRows(result)
-  const basicRows = rows.filter(([label]) => basicLabels.includes(label))
-  const outfitData = (result.data.outfit || {}) as Record<string, string | undefined>
+  const view = getHeightView(result)
+  const basicRows = [...view.identityRows, ...view.heightRows]
   const coverMarkdown = config.qqMdTableShowApiCover
     ? formatMarkdownCover(await resolveMarkdownCover(ctx, config, result))
     : ''
 
-  const outfitTableRows: string[] = []
-  if (typeof outfitData === 'object' && Object.keys(outfitData).length) {
-    for (const [key, label] of outfitLabels) {
-      const rawVal = outfitData[key]
-      const displayVal = rows.find(([itemLabel]) => itemLabel === label)?.[1] || '未知'
-      let iconPrefix = ''
-      if (config.qqMdTableShowCosmeticIcon) {
-        const iconUrl = await resolveCosmeticIconUrl(ctx, config, key, rawVal, config.qqMdCosmeticIconSize)
-        iconPrefix = formatCosmeticIconMarkdown(label, iconUrl, config.qqMdCosmeticIconSize)
-      }
-      outfitTableRows.push(`| ${escapeTableCell(label)} | ${iconPrefix}${escapeTableCell(displayVal)} |`)
-    }
-  }
+  const outfitTableRows = await Promise.all(view.outfits.map(async ({ slot, label, id, value }) => {
+    const iconUrl = config.qqMdTableShowCosmeticIcon && id
+      ? await resolveCosmeticIconUrl(ctx, config, slot, id, config.qqMdCosmeticIconSize)
+      : ''
+    const iconPrefix = formatCosmeticIconMarkdown(label, iconUrl, config.qqMdCosmeticIconSize)
+    return `| ${escapeTableCell(label)} | ${iconPrefix}${escapeTableCell(value)} |`
+  }))
 
   return [
     '# 🌌 光崽身高装扮查询',
@@ -59,9 +50,7 @@ export async function generateQqMdTable(
       ...outfitTableRows,
       '',
     ] : []),
-    result.dryRun
-      ? '> 🧪 这是假数据，仅用于测试输出样式。'
-      : '> ⚠️ 默认 action=delete，会消费一次性好友码；数据仅供参考。',
+    `> ${view.notice}`,
     ...(feedbackNotice ? ['', `> ${escapeMarkdown(feedbackNotice)}`] : []),
   ].join('\n')
 }

@@ -14,6 +14,8 @@
 GET /img/render
 ```
 
+从 0.3.0-beta.9 起，推荐用部位和完整数字 ID 定位装扮。例如 `body_id=956064331` 指向迁徙季蓝色裙袍，`body-txt_name=true` 强调名称。同一 ID 可能出现在多个部位。整图兼容旧参数 `body_name` 的唯一名称，两者同时传入时优先读取 `body_id`。
+
 **常用参数：**
 
 | 参数 | 说明 | 示例 |
@@ -28,7 +30,7 @@ GET /img/render
 **请求示例：**
 ```bash
 curl -s -o render.jpg -w '%{http_code} %{content_type} %{size_download}\n' \
-  "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/img/render?bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
+  "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/img/render?body_id=956064331&bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
 ```
 
 **返回：** `200`，`image/jpeg` 二进制图片。
@@ -39,15 +41,17 @@ curl -s -o render.jpg -w '%{http_code} %{content_type} %{size_download}\n' \
 GET /img/cosmetic/{item}/{outfit_id}?size=small
 ```
 
+单品图标和批量查名只按完整数字精确匹配，不支持中文检索或模糊搜索。支持 32 位有符号与无符号表示，`-1` 和 `0` 表示空槽。单品接口的部位、ID 格式或尺寸无效会返回 `422`。合法 ID 缺图时（例如 `body/772190650`）返回问号 PNG 并标记 `X-Outfit-Status: missing`、`Cache-Control: no-store`。少写一位的 `95606433` 不会命中裙袍。正常与空槽分别标记 `ok` 和 `empty`。
+
 **参数：**
 - `item`：装扮部位，如 `body`
-- `outfit_id`：装扮 ID / 名称
+- `outfit_id`：完整的十进制装扮 ID
 - `size`：`minimal` / `small` / `medium` / `large` / `xlarge` / `original`
 
 **请求示例：**
 ```bash
 curl -s -o icon.png -w '%{http_code} %{content_type} %{size_download}\n' \
-  "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/img/cosmetic/body/772190650?size=small"
+  "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/img/cosmetic/body/956064331?size=small"
 ```
 
 **返回：** `200`，`image/png` 透明底缩略图。
@@ -63,7 +67,7 @@ Content-Type: application/json
 ```bash
 curl -s -X POST "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/api/v1/resolve-outfits" \
   -H "Content-Type: application/json" \
-  -d '{"items":{"body":"772190650"}}'
+  -d '{"items":{"body":"956064331"}}'
 ```
 
 **返回示例（200）：**
@@ -72,7 +76,7 @@ curl -s -X POST "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/api/v1
   "code": 200,
   "message": "ok",
   "data": {
-    "body": "【待标】"
+    "body": "迁徙季蓝色裙袍"
   }
 }
 ```
@@ -96,6 +100,7 @@ import requests
 
 base = "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn"
 params = {
+    "body_id": "956064331",
     "bg_x": 1920,
     "bg_y": 1080,
     "currentHeight_txt": "7.00000",
@@ -108,12 +113,12 @@ params = {
 render = requests.get(f"{base}/img/render", params=params, timeout=30)
 print(render.status_code, render.headers.get("content-type"), len(render.content))
 
-icon = requests.get(f"{base}/img/cosmetic/body/772190650", params={"size": "small"}, timeout=30)
+icon = requests.get(f"{base}/img/cosmetic/body/956064331", params={"size": "small"}, timeout=30)
 print(icon.status_code, icon.headers.get("content-type"), len(icon.content))
 
 resolved = requests.post(
     f"{base}/api/v1/resolve-outfits",
-    json={"items": {"body": "772190650"}},
+    json={"items": {"body": "956064331"}},
     timeout=30,
 )
 print(resolved.json())
@@ -124,6 +129,7 @@ print(resolved.json())
 ```javascript
 const base = 'https://cf-skykid-height-cosmetic-image.vincentzyu233.cn'
 const params = new URLSearchParams({
+  body_id: '956064331',
   bg_x: '1920',
   bg_y: '1080',
   currentHeight_txt: '7.00000',
@@ -136,13 +142,13 @@ const params = new URLSearchParams({
 const render = await fetch(`${base}/img/render?${params}`)
 console.log(render.status, render.headers.get('content-type'), (await render.arrayBuffer()).byteLength)
 
-const icon = await fetch(`${base}/img/cosmetic/body/772190650?size=small`)
+const icon = await fetch(`${base}/img/cosmetic/body/956064331?size=small`)
 console.log(icon.status, icon.headers.get('content-type'), (await icon.arrayBuffer()).byteLength)
 
 const resolved = await fetch(`${base}/api/v1/resolve-outfits`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ items: { body: '772190650' } }),
+  body: JSON.stringify({ items: { body: '956064331' } }),
 })
 console.log(await resolved.json())
 ```
@@ -153,12 +159,12 @@ console.log(await resolved.json())
 base="https://cf-skykid-height-cosmetic-image.vincentzyu233.cn"
 
 curl -s -o render.jpg -w '%{http_code} %{content_type} %{size_download}\n' \
-  "$base/img/render?bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
+  "$base/img/render?body_id=956064331&bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
 curl -s -o icon.png -w '%{http_code} %{content_type} %{size_download}\n' \
-  "$base/img/cosmetic/body/772190650?size=small"
+  "$base/img/cosmetic/body/956064331?size=small"
 curl -s -X POST "$base/api/v1/resolve-outfits" \
   -H "Content-Type: application/json" \
-  -d '{"items":{"body":"772190650"}}'
+  -d '{"items":{"body":"956064331"}}'
 ```
 
 ### 🪟 Windows PowerShell cURL（`curl.exe`）
@@ -168,9 +174,9 @@ curl -s -X POST "$base/api/v1/resolve-outfits" \
 ```powershell
 $base = "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn"
 
-curl.exe -s -o render.jpg -w "%{http_code} %{content_type} %{size_download}`n" "$base/img/render?bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
-curl.exe -s -o icon.png -w "%{http_code} %{content_type} %{size_download}`n" "$base/img/cosmetic/body/772190650?size=small"
-curl.exe -s -X POST "$base/api/v1/resolve-outfits" -H "Content-Type: application/json" -d '{\"items\":{\"body\":\"772190650\"}}'
+curl.exe -s -o render.jpg -w "%{http_code} %{content_type} %{size_download}`n" "$base/img/render?body_id=956064331&bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
+curl.exe -s -o icon.png -w "%{http_code} %{content_type} %{size_download}`n" "$base/img/cosmetic/body/956064331?size=small"
+curl.exe -s -X POST "$base/api/v1/resolve-outfits" -H "Content-Type: application/json" -d '{\"items\":{\"body\":\"956064331\"}}'
 ```
 
 ### 🪟 Windows CMD cURL（`curl.exe`）
@@ -178,9 +184,9 @@ curl.exe -s -X POST "$base/api/v1/resolve-outfits" -H "Content-Type: application
 ```cmd
 set "base=https://cf-skykid-height-cosmetic-image.vincentzyu233.cn"
 
-curl.exe -s -o render.jpg "%base%/img/render?bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
-curl.exe -s -o icon.png "%base%/img/cosmetic/body/772190650?size=small"
-curl.exe -s -X POST "%base%/api/v1/resolve-outfits" -H "Content-Type: application/json" -d "{\"items\":{\"body\":\"772190650\"}}"
+curl.exe -s -o render.jpg "%base%/img/render?body_id=956064331&bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0"
+curl.exe -s -o icon.png "%base%/img/cosmetic/body/956064331?size=small"
+curl.exe -s -X POST "%base%/api/v1/resolve-outfits" -H "Content-Type: application/json" -d "{\"items\":{\"body\":\"956064331\"}}"
 ```
 
 ### 🪟 Windows PowerShell Native Cmdlet（`Invoke-RestMethod` / `Invoke-WebRequest`）
@@ -188,18 +194,18 @@ curl.exe -s -X POST "%base%/api/v1/resolve-outfits" -H "Content-Type: applicatio
 ```powershell
 $base = "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn"
 
-$render = Invoke-WebRequest "$base/img/render?bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0" -OutFile render.jpg -PassThru -UseBasicParsing
+$render = Invoke-WebRequest "$base/img/render?body_id=956064331&bg_x=1920&bg_y=1080&currentHeight_txt=7.00000&scale_txt=1.23456&height_txt=0.5&minHeight_txt=0.2&maxHeight_txt=1.0" -OutFile render.jpg -PassThru -UseBasicParsing
 "$($render.StatusCode) $($render.Headers['Content-Type'])"
 
-$icon = Invoke-WebRequest "$base/img/cosmetic/body/772190650?size=small" -OutFile icon.png -PassThru -UseBasicParsing
+$icon = Invoke-WebRequest "$base/img/cosmetic/body/956064331?size=small" -OutFile icon.png -PassThru -UseBasicParsing
 "$($icon.StatusCode) $($icon.Headers['Content-Type'])"
 
-Invoke-RestMethod "$base/api/v1/resolve-outfits" -Method Post -ContentType "application/json" -Body '{"items":{"body":"772190650"}}' | ConvertTo-Json -Depth 5
+Invoke-RestMethod "$base/api/v1/resolve-outfits" -Method Post -ContentType "application/json" -Body '{"items":{"body":"956064331"}}' | ConvertTo-Json -Depth 5
 ```
 
 ### 🧪 自动化测试脚本（4 语言等价）
 
-默认同时测试 CF 主线和国内直连两条线路的 4 个公开接口，测试装扮 ID 为 `772190650`：
+默认同时测试 CF 主线和国内直连两条线路的 4 个公开接口，测试装扮 ID 为 `956064331`：
 
 ```bash
 # Python 版

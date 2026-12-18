@@ -3,6 +3,7 @@ import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
 import { retryAsync } from '../utils/retry'
 import type { HeightResult } from '../types'
+import { outfitSlots, normalizeOutfitId } from '../outfit'
 import { numberText } from './gen_text'
 
 export interface RenderHeightApiOptions {
@@ -14,19 +15,6 @@ export interface RenderHeightApiOptions {
   showOutfitName: boolean
   extraQueryParams?: string
 }
-
-const outfitParams: [string, string][] = [
-  ['body', 'body_name'],
-  ['hair', 'hair_name'],
-  ['mask', 'mask_name'],
-  ['wing', 'wing_name'],
-  ['neck', 'neck_name'],
-  ['feet', 'feet_name'],
-  ['hat', 'hat_name'],
-  ['face', 'face_name'],
-  ['prop', 'prop_name'],
-  ['horn', 'horn_name'],
-]
 
 /**
  * 🌐 调用外部 Pillow 后端，把查询结果渲染成图片。
@@ -104,13 +92,12 @@ export function buildHeightApiRenderUrl(result: HeightResult, options: RenderHei
   params.set('minHeight_txt', numberText(data.min_height))
   params.set('maxHeight_txt', numberText(data.max_height))
 
-  if (data.outfit && typeof data.outfit === 'object') {
-    for (const [sourceKey, paramKey] of outfitParams) {
-      const value = data.outfit[sourceKey]
-      if (!hasText(value)) continue
-      params.set(paramKey, stripEmoji(String(value)))
-      if (options.showOutfitName) params.set(`${sourceKey}-txt_name`, 'true')
-    }
+  // 部位和完整数字 ID 共同定位装扮。中文名只用于展示。
+  for (const slot of outfitSlots) {
+    const id = normalizeOutfitId(data.outfitIds?.[slot])
+    if (!id) continue
+    params.set(`${slot}_id`, id)
+    if (options.showOutfitName) params.set(`${slot}-txt_name`, 'true')
   }
 
   applyExtraQueryParams(params, options.extraQueryParams)
@@ -124,7 +111,7 @@ function buildImageApiUrl(baseUrl: string, path: string): URL {
   const normalizedBaseUrl = String(baseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
   const normalizedPath = String(path || '/img/render').trim()
   if (/^https?:\/\//i.test(normalizedPath)) return new URL(normalizedPath)
-  return new URL(normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`, `${normalizedBaseUrl}/`)
+  return new URL(normalizedPath.replace(/^\/+/, ''), `${normalizedBaseUrl}/`)
 }
 
 /**
@@ -145,21 +132,4 @@ function clampInteger(value: unknown, fallback: number, min: number, max: number
   const number = Number(value)
   if (!Number.isFinite(number)) return fallback
   return Math.max(min, Math.min(max, Math.trunc(number)))
-}
-
-/**
- * ✅ 判断字段是否有可传给出图 API 的文本。
- */
-function hasText(value: unknown): boolean {
-  return value !== null && value !== undefined && String(value).trim() !== ''
-}
-
-/**
- * 🧹 去掉文字中的 emoji，避免部分图片后端字体不支持。
- */
-function stripEmoji(value: string): string {
-  return value
-    .replace(/\p{Extended_Pictographic}/gu, '')
-    .replace(/[\uFE0E\uFE0F\u200D]/g, '')
-    .trim()
 }

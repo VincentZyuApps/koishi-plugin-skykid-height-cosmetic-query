@@ -2,9 +2,16 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本：**`0.2.8-rc.4+20261217`**
+> 🏷️ 当前版本：**`0.3.0-beta.9+20261218`**
 
 ---
+
+## 0.3.0-beta.9+20261218 — 2026-12-18
+
+- 扫码结果同时保留装扮 ID 和显示名。整图、封面和单品图标使用部位与 ID，查名失败仍可出图。
+- 修复好友码混入装扮列表和扫码误报消费好友码的问题。默认键盘跟随命令开关和后缀。
+- 默认开启 API 指令、六种附加封面和 QQ Markdown 输出。主整图与单品图标共用中转开关，普通消息直接发送图片。
+- server 整图上限默认 50 张，单品缓存支持开关和分钟级有效期。请先升级至同版 FastAPI。
 
 ## 📌 目录
 

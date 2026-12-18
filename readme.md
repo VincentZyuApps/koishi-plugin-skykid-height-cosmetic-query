@@ -1,4 +1,7 @@
-# koishi-plugin-skykid-height-cosmetic-query
+<p align="center">
+  <img src="./docs/images/logo.png" width="192" height="192" alt="光遇身高与装扮">
+</p>
+<h1 align="center">koishi-plugin-skykid-height-cosmetic-query</h1>
 
 [![npm](https://img.shields.io/npm/v/koishi-plugin-skykid-height-cosmetic-query?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/koishi-plugin-skykid-height-cosmetic-query)
 [![npm-download](https://img.shields.io/npm/dm/koishi-plugin-skykid-height-cosmetic-query?style=flat-square&logo=npm&logoColor=white)](https://npm-stat.com/charts.html?package=koishi-plugin-skykid-height-cosmetic-query)
@@ -23,6 +26,19 @@
 
 - `【好友码】`：光遇一次性好友码，例如 `ABCD-EFGH-IJKL`。也支持不带横杠的 12 位好友码（默认 `action=delete` 会消费好友码）。⚠️ 上游 `sky.cesgao.cn` API 已 G，该模式暂不可用，后续可能弃用/移除 `src/services/api` 或改为自建类似 API。
 - `【扫码链接】`：以 `https://sky.thatg.co/o=` 开头的完整链接。本地零外部依赖极速解码，**不消耗好友码**，安全快捷。
+
+## 扫码数据和图片
+
+链接和二维码在 Koishi 本地解码。装扮按部位与完整数字 ID 查名、取图，中文名只用于显示。查名失败时保留 ID。默认启用六种附加封面，因此文字和本地出图也会向绘图后端发送身高数值与装扮 ID，不发送二维码、原链接或 UUID。
+
+| 输出 | 图片处理 |
+| --- | --- |
+| `.text`、`.forward` | 封面在文字前，转发时放到首节点。普通消息直接发送图片。 |
+| `.pptr`、`.takumi` | 本地渲染文字卡片。普通消息先发可选封面，再发本地图。QQ Markdown 的两张图由 Koishi 托管。 |
+| `.api` | FastAPI 主整图。QQ Markdown 可使用公网直链。 |
+| `.md-style`、`.md-table` | 可附加由 Koishi 托管的封面，单品图标可中转或直连。 |
+
+默认中转方式为 `server`，请配置公网 `selfUrl` 或选择 `assets` 服务。未能托管时会省略附加封面或图标，图片指令回退普通图片。单品图标缓存按后端、版本、部位、数字 ID 和尺寸区分。调整中文名不会改变缓存键。
 
 ## 📌 指令
 
@@ -88,7 +104,7 @@ Puppeteer 和 Takumi 出图命令支持 `-d` / `--dark` / `--darkmode`。可选�
 
 ## 💬 QQ 官方 Bot Markdown
 
-QQ Markdown 相关输出仅支持 Koishi 的 QQ 官方 Bot 平台，非 QQ 平台不会 fallback 成其他格式。默认会注册 `查询光崽身高装扮.md-style`，`查询光崽身高装扮.md-table` 默认关闭，可在配置里开启。
+QQ Markdown 相关输出仅支持 Koishi 的 QQ 官方 Bot 平台，非 QQ 平台不会 fallback 成其他格式。默认注册 `.md-style` 和 `.md-table`，并启用帮助及 API、Puppeteer、Takumi 的 Markdown 输出。
 
 按钮行为由 `qqMarkdownButtonMode` 控制，默认勾选所有 append 行为，不勾选 standalone。`append-api-image` / `append-pptr-image` / `append-takumi-image` 需要对应的内联图片开关为 `true` 才能挂按钮；否则默认静默跳过，只有开启 `verboseSessionLog` / `verboseConsoleLog` 才会提示。
 
@@ -269,7 +285,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `enableTextCommand` | `boolean` | `true` | 注册纯文本查询指令。 |
 | `textCommandSuffix` | `string` | `text` | 纯文本指令后缀。 |
-| `textShowApiCover` | `boolean` | `false` | 纯文本回复是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始纯文本样式。 |
+| `textShowApiCover` | `boolean` | `true` | 纯文本回复是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始纯文本样式。 |
 
 #### 📨 合并转发指令设置
 
@@ -277,7 +293,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `enableForwardCommand` | `boolean` | `true` | 注册合并转发查询指令。 |
 | `forwardCommandSuffix` | `string` | `forward` | 合并转发指令后缀。 |
-| `forwardShowApiCover` | `boolean` | `false` | 合并转发是否在首节点附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `forwardShowApiCover` | `boolean` | `true` | 合并转发是否在首节点附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 | `forwardPlatforms` | `Array<ForwardPlatformConfig>` | `onebot(否), red(否), discord(否)` | 允许合并转发的平台与引用策略列表表格；配置平台名称、是否quote触发指令的消息以及是否启用。 |
 
 #### 🖼️ 本地开源渲染出图设置
@@ -289,12 +305,12 @@ flowchart TD
 | `enableTakumiCommand` | `boolean` | `true` | 注册本地开源 Takumi wasm 出图查询指令。 |
 | `takumiCommandSuffix` | `string` | `takumi` | Takumi wasm 出图指令后缀。 |
 
-#### 🌐 远程闭源 API 出图设置
+#### 🌐 开源可自建 API 出图设置
 
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
-| `enableApiCommand` | `boolean` | `false` | 注册远程闭源 FastAPI Pillow 后端出图查询指令。 |
-| `apiCommandSuffix` | `string` | `api` | 远程闭源 FastAPI Pillow 后端出图指令后缀。 |
+| `enableApiCommand` | `boolean` | `true` | 注册开源可自建 FastAPI Pillow 后端出图查询指令。 |
+| `apiCommandSuffix` | `string` | `api` | 开源可自建 FastAPI Pillow 后端出图指令后缀。 |
 
 #### 💫 QQ Markdown 指令设置
 
@@ -336,7 +352,7 @@ flowchart TD
 | `pptrQuality` | `number` | `90` | Puppeteer 图片质量；`png` 无效。 |
 | `pptrFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Puppeteer 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`，留空则使用系统默认字体。 |
 | `pptrShowRenderInfo` | `boolean` | `true` | Puppeteer 回复中是否显示渲染耗时。 |
-| `pptrShowApiCover` | `boolean` | `false` | Puppeteer 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `pptrShowApiCover` | `boolean` | `true` | Puppeteer 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 
 ### ⚡ Takumi wasm 出图设置
 
@@ -346,15 +362,15 @@ flowchart TD
 | `takumiDarkMode` | `boolean` | `false` | Takumi 默认是否使用深色模式。 |
 | `takumiFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Takumi 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`。 |
 | `takumiShowRenderInfo` | `boolean` | `true` | Takumi 回复中是否显示渲染耗时。 |
-| `takumiShowApiCover` | `boolean` | `false` | Takumi 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `takumiShowApiCover` | `boolean` | `true` | Takumi 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
 
 ### 🌐 API 出图设置
 
-说明：按照上游作者要求，Fastapi Pillow画图后端闭源，请直接调用已部署的 API；当前默认地址仍保留为本机 `http://127.0.0.1:60704`，可按实际部署修改 `imageApiBaseUrl`。
+后端开源，默认使用作者提供的公网 CF 线路。也可以将 `imageApiBaseUrl` 改为自建地址，例如 `http://127.0.0.1:60704`。升级时先更新并重启后端，已有插件配置中的显式值优先。
 
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
-| `imageApiBaseUrl` | `string` | `http://127.0.0.1:60704` | 外部出图 API 基础地址；默认与 `imageApiPath` 组合为 `GET http://127.0.0.1:60704/img/render`，跨机器运行时填写 API 所在机器地址。 |
+| `imageApiBaseUrl` | `string` | `https://cf-skykid-height-cosmetic-image.vincentzyu233.cn` | 统一用于查名、单品图标与整图。支持路径前缀。 |
 | `imageApiPath` | `string` | `/img/render` | 外部出图 API 图片路径；默认对接 Fastapi Pillow画图后端的 `/img/render`。背景、logo、字体和版式建议在 Fastapi Pillow画图后端的 `config/config.yaml` 调整。 |
 | `imageApiTimeout` | `number` | `60` | 外部出图 API 请求超时时间，单位秒。 |
 | `imageApiWidth` | `number` | `1920` | 传给外部出图 API 的 `bg_x` 输出宽度。 |
@@ -368,19 +384,22 @@ flowchart TD
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
 | `qqMarkdownButtonMode` | `string[]` | append 除 standalone 外全部勾选 | QQ Markdown 按钮发送行为；包含 `standalone` / `append-api-image` / `append-md-style` / `append-md-table` / `append-pptr-image` / `append-takumi-image`（按指令字典序排列）。 |
-| `qqMarkdownKeyboardJson` | `string` | 空字符串 | QQ Markdown 按钮 JSON；留空时默认一行两个按钮：获取帮助 -> 当前前缀.帮助，玩玩别的 -> help。 |
-| `qqMarkdownImageStorageMode` | `"assets" \| "server"` | `server` | Puppeteer / Takumi 本地图片转公网 URL 的方式。 |
+| `qqMarkdownKeyboardJson` | `string` | 四行八键 | 默认键盘跟随已启用指令及其后缀，支持自定义 JSON。 |
+| `qqMarkdownImageStorageMode` | `"assets" \| "server"` | `server` | 选择 QQ Markdown 本地图、附加封面及中转图片的托管方式。 |
 | `qqMarkdownImageSelfUrl` | `string` | 空字符串 | server 模式公网 URL 覆盖值；留空则回退 `ctx.server.config.selfUrl`。 |
-| `qqMarkdownImageMaxFiles` | `number` | `5` | server 模式缓存图片数量上限；`<= 0` 表示不限制。 |
+| `qqMarkdownImageMaxFiles` | `number` | `50` | server 模式整图和封面合计上限。非正数不限制，不计单品图标。 |
+| `qqMarkdownHelpCommand` | `boolean` | `true` | 在 QQ 官方平台使用 Markdown 帮助。 |
 | `qqMarkdownEmbedApiImage` | `boolean` | `true` | QQ 官方平台下，API 出图是否改为 QQ Markdown 内联图片。 |
-| `qqMarkdownEmbedApiImageProxy` | `boolean` | `true` | QQ 官方平台下，API 出图转 Markdown 时是否由 Koishi（asset 或 server 服务）中转托管；局域网后端必须开启以供腾讯访问（如frp或assets服务）。 |
+| `qqMarkdownEmbedApiImageProxy` | `boolean` | `true` | 控制 QQ Markdown 主整图及单品图标中转。公网 API 可关闭直连，内网 API 请开启。附加封面和本地渲染图单独托管。 |
 | `qqMarkdownEmbedPptrImage` | `boolean` | `true` | QQ 官方平台下，Puppeteer 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMarkdownEmbedTakumiImage` | `boolean` | `true` | QQ 官方平台下，Takumi 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMdStyleShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）装扮文字左侧是否展示单品图标图片；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式（需要对应模式公网可访问，如frp或assets服务）。 |
 | `qqMdTableShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）装扮单元格左侧是否展示单品图标图片（方案 B1 图文同单元格）；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式。 |
-| `qqMdStyleShowApiCover` | `boolean` | `false` | QQ Markdown 格式风格（`md-style`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
-| `qqMdTableShowApiCover` | `boolean` | `false` | QQ Markdown 表格模式（`md-table`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
-| `qqMdCosmeticIconSize` | `"minimal" \| "small" \| "medium" \| "large" \| "xlarge" \| "original"` | `minimal` | QQ Markdown 中展示的单品装扮图标尺寸规格（默认 `minimal` 10×10 像素）。 |
+| `qqMdStyleShowApiCover` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `qqMdTableShowApiCover` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `qqMdCosmeticIconSize` | `string` | `small` | 单品图标尺寸，默认 36 × 36。支持 minimal、small、medium、large、xlarge、original。 |
+| `qqMdCosmeticIconCacheEnabled` | `boolean` | `true` | 仅控制 server 中转的单品图标磁盘缓存，关闭后按请求取图。 |
+| `qqMdCosmeticIconCacheTtlMinutes` | `number` | `1440` | 缓存有效期（分钟）。到期后按需刷新，0 永不过期。 |
 | `qqMdCosmeticIconTimestampBuster` | `boolean` | `false` | [实验性] 是否在装扮图标 URL 追加秒级 Unix 时间戳参数（`?t=...`）；如果 QQ 图片不刷新可以尝试打开此项。 |
 
 ### 🛠️ 调试设置
