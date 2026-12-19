@@ -12,11 +12,12 @@ export async function resolveMarkdownApiImage(
   config: Config,
   result: HeightResult,
   download: () => Promise<Buffer | null>,
+  options = buildHeightApiRenderOptions(config),
 ): Promise<MarkdownCoverImage | null> {
   const mode = config.qqMarkdownApiImageStorageMode
   const fit = { maxWidth: 900, fallback: { width: 900, height: 506 } }
   if (mode === 'origin') {
-    const url = buildHeightApiRenderUrl(result, buildHeightApiRenderOptions(config))
+    const url = buildHeightApiRenderUrl(result, options)
     const width = Number(url.searchParams.get('bg_x'))
     const height = Number(url.searchParams.get('bg_y'))
     return { url: url.href, ...fitImageDimensionsByWidth({ width, height }, fit) }

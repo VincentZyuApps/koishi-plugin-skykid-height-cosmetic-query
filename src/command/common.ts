@@ -7,6 +7,7 @@ import { FRIEND_CODE_NOTICE } from '../services/friend-code/client'
 import { SKY_O_LINK_STRICT_PREFIX } from '../services/offline/decoder'
 import { sendStandaloneQQButton } from '../qq/sender'
 import type { HeightResult } from '../types'
+import type { BackgroundChoice } from '../services/api/background'
 
 const UNKNOWN_OUTFIT_ID_PREVIEW_LENGTH = 3
 const UNKNOWN_OUTFIT_ID_PATTERN = /(未知装扮)(\s*[（(]\s*)(\d+)(\s*[）)])/g
@@ -15,6 +16,9 @@ export interface HeightCommandOptions {
   dryRun: boolean
   enableDarkMode?: boolean
   verbose: boolean
+  bgIndex?: string
+  bgColor?: string
+  background?: BackgroundChoice
 }
 
 /**
@@ -56,6 +60,7 @@ type CommandHandler = (result: HeightResult, elapsed: number, options: HeightCom
 type CommandGuard = (session: Session, options: HeightCommandOptions) => string | void | Promise<string | void>
 
 interface RegisterHeightCommandOptions {
+  allowBackground?: boolean
   quote?: boolean | ((session: Session) => boolean)
   guard?: CommandGuard
 }
@@ -228,6 +233,10 @@ export function registerHeightCommand(
 ) {
   const command = ctx.command(`${commandName} [code:string]`, description)
   if (aliases.length) command.alias(...aliases)
+  if (registerOptions.allowBackground) {
+    command.option('bgIndex', '-b, --bg, --bg-index <index:string> 背景编号，从 1 开始，优先于颜色。random 恢复随机')
+    command.option('bgColor', '-c, --bg-color <color:string> 按主色随机选背景，如蓝色或 blue')
+  }
   command
     .option('dryRun', '--dry, --dryrun 跳过账号查询，使用假数据测试输出样式，图片仍可能请求绘图服务')
     .option('enableDarkMode', '-d, --dark, --darkmode [enableDarkMode:string] 启用深色模式，可选值：true/false/on/off/dark/light/深色/浅色')
@@ -237,7 +246,7 @@ export function registerHeightCommand(
       const dryRun = Boolean(options?.dryRun)
       const verbose = Boolean(options?.verbose)
       const enableDarkMode = parseBooleanOption(options?.enableDarkMode)
-      const commandOptions: HeightCommandOptions = { dryRun, enableDarkMode, verbose }
+      const commandOptions: HeightCommandOptions = { ...options, dryRun, enableDarkMode, verbose }
       const replyPrompt = (message: string | h | (string | h)[]) => session.send(withQuote(session, config, message))
       const shouldQuoteResult = typeof registerOptions.quote === 'function'
         ? registerOptions.quote(session)

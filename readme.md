@@ -78,6 +78,21 @@
 测身高.md-table --dryrun
 ```
 
+## 🌄 选择 FastAPI 主图背景
+
+升级出图服务到 `0.3.1-beta.17` 或更高版本后，可以给 `测身高.api` 加下列选项。去掉 `--dry` 并附上二维码或扫码链接即可用于实际查询。
+
+```text
+测身高.api --dry --bg-index 37
+测身高.api --dry --bg-color 蓝色
+测身高.api --dry -b 37 -c pink
+测身高.api --dry --bg random
+```
+
+- `--bg-index`、`--bg`、`-b` 选择从 1 开始的编号。编号和颜色同时出现时只看编号，编号无效会提示重新选择。
+- `--bg-color`、`-c` 接受中文或英文颜色，如 `蓝色`、`blue`。服务端从具有该主色的背景中随机选一张，QQ 直连、托管和失败重发共用选中的编号。
+- 不带选项时沿用管理员预设，不额外请求选图接口。`--bg random` 只在本次主图中取消预设背景，其他参数和附加封面保持原样。
+
 ## 🌙 深色模式
 
 Puppeteer 和 Takumi 出图命令支持 `-d` / `--dark` / `--darkmode`。可选值：`true` / `false` / `on` / `off` / `dark` / `light` / `深色` / `浅色`。
@@ -382,7 +397,7 @@ flowchart TD
 | `pptrWidth` | `number` | `880` | Puppeteer 图片宽度。 |
 | `pptrDeviceScaleFactor` | `number` | `2.5` | Puppeteer 截图设备像素比，越高越清晰但图片体积越大。 |
 | `pptrImageType` | `"png" \| "jpeg" \| "webp"` | `png` | Puppeteer 图片类型。 |
-| `pptrCardColorMode` | `"solid" \| "fixed" \| "random"` | `random` | Puppeteer 圆角矩形配色模式；`solid` 完全纯色，`fixed` 固定的随便感，`random` 完全随机。 |
+| `pptrCardColorMode` | `"solid" \| "fixed" \| "random"` | `random` | Puppeteer 装扮图标底色。`solid` 统一使用主题色，`fixed` 按部位和装扮固定配色，`random` 每次出图随机配色。空槽始终为灰色。 |
 | `pptrQuality` | `number` | `90` | Puppeteer 图片质量；`png` 无效。 |
 | `pptrFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Puppeteer 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`，留空则使用系统默认字体。 |
 | `pptrShowRenderInfo` | `boolean` | `true` | Puppeteer 回复中是否显示渲染耗时。 |

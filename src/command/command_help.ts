@@ -132,6 +132,7 @@ function generateBaseHelpMarkdown(config: Config): string {
     '### ⚙️ 可选参数',
     '> 🧪 **测试模式**：追加 `--dry` 或 `--dryrun`（跳过请求，不消耗好友码）',
     '> 🌙 **深色模式**：追加 `-d true` 或 `--dark dark`（Puppeteer / Takumi 支持）',
+    '> 🌄 **API 主图背景** 可加 `--bg-index 37` 或 `--bg-color 蓝色`，编号优先。用 `--bg random` 临时恢复随机。',
     '> 🛠️ **调试详情**：追加 `-v` 或 `--verbose` 输出调用详情',
   ]
 

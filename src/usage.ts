@@ -151,13 +151,15 @@ export const usage = `
 
   <!-- 折叠区域 3 -->
   <details style="${detailsStyle}">
-    <summary style="${summaryStyle}"><b style="color: #059669;">🧪 常用命令修饰选项（测试 / 深色 / 调试）</b></summary>
+    <summary style="${summaryStyle}"><b style="color: #059669;">🧪 常用命令修饰选项（测试 / 背景 / 深色 / 调试）</b></summary>
     <div style="${detailsBodyStyle}">
       <p style="margin: 4px 0;"><b>🧪 样式测试模式（--dry / --dryrun）：</b></p>
       <p style="margin: 2px 0;">跳过账号查询与数据解码，使用假数据测试排版。绘图、封面、徽标和图标仍可能请求图片服务。</p>
       <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.pptr --dryrun
   查询光崽身高装扮.takumi --dry
   查询光崽身高装扮.api --dryrun</code></pre>
+      <p style="margin: 8px 0 2px;"><b>🌄 FastAPI 主图背景</b>（后端 0.3.1-beta.17 起）</p>
+      <p>给 <code>测身高.api</code> 加 <code>--bg-index 37</code> 或 <code>--bg-color 蓝色</code>。编号从 1 开始，优先于颜色。用 <code>--bg random</code> 临时取消预设背景。</p>
       <p style="margin: 8px 0 2px 0;"><b>🌙 深色模式（-d / --dark / --darkmode）：</b></p>
       <p style="margin: 2px 0;">支持 <code>pptr</code> 和 <code>takumi</code> 出图。可选值：<code>true</code> / <code>false</code> / <code>on</code> / <code>off</code> / <code>dark</code> / <code>light</code> / <code>深色</code> / <code>浅色</code>：</p>
       <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.pptr 【扫码链接】 -d true

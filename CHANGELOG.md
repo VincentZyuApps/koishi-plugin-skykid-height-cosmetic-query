@@ -2,9 +2,19 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本 **`0.3.0-beta.15+20261219`**
+> 🏷️ 当前版本 **`0.3.1-beta.17+20261219`**
 
 ---
+
+## 0.3.1-beta.17+20261219 — 2026-12-19
+
+- `测身高.api` 新增 `--bg-index`、`--bg-color`，编号优先。配合 0.3.1-beta.17 后端，按主色选图时同一次查询的直连、托管和重发共用同一张背景。
+- Puppeteer 右上角固定绘制云海、飞鸟与日月。同一行的装扮之间用浅色短竖线分隔。
+
+## 0.3.0-beta.16+20261219 — 2026-12-19
+
+- Puppeteer 出图改用日间与夜间云海背景，移除多层卡片边框，用刻度显示当前身高在最矮与最高之间的位置。
+- 十个装扮部位按每行 3、3、2、2 项排列。`pptrCardColorMode` 控制图标底色，空槽保留灰色小字。
 
 ## 0.3.0-beta.15+20261219 — 2026-12-19
 

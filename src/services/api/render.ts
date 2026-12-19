@@ -3,6 +3,7 @@ import type { Config } from '../../config'
 import { logInfo } from '../../utils/logger'
 import { requestApi } from './client'
 import { buildImageApiUrl } from './urls'
+import type { BackgroundChoice } from './background'
 import type { HeightResult } from '../../types'
 import { outfitSlots, normalizeOutfitId } from '../../outfit'
 import { numberText } from '../../gen/gen_text'
@@ -14,6 +15,7 @@ export interface RenderHeightApiOptions {
   height: number
   showOutfitName: boolean
   extraQueryParams?: string
+  background?: BackgroundChoice
 }
 
 /**
@@ -96,6 +98,11 @@ export function buildHeightApiRenderUrl(result: HeightResult, options: RenderHei
   }
 
   applyExtraQueryParams(params, options.extraQueryParams)
+  if (options.background !== undefined) {
+    // 只覆盖本次主图，保留地址和额外参数中的其他样式。
+    for (const key of ['bg', 'bg_index', 'bg_id', 'bg_color']) params.delete(key)
+    if (options.background !== 'random') params.set('bg_index', String(options.background))
+  }
   return url
 }
 
