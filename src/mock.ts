@@ -33,7 +33,7 @@ export function createDryRunHeightResult(code = 'AAAA-BBBB-CCCC'): HeightResult 
         body: '音韵季紧身棉裤',
         hair: '花憩节樱花发型',
         mask: '常驻矮人面具',
-        wing: '白鸟羽翼斗篷',
+        wing: '音韵季白鸟羽翼斗篷',
         neck: '未穿戴',
         feet: '未穿戴',
         hat: '周年庆蓝帽子',

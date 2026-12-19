@@ -2,9 +2,15 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本 **`0.3.0-beta.13+20261219`**
+> 🏷️ 当前版本 **`0.3.0-beta.14+20261219`**
 
 ---
+
+## 0.3.0-beta.14+20261219 — 2026-12-19
+
+- 新增 `preview:generate-preview-images`，复用三个渲染器生成六张 PNG 和本地对比页，逐项报告失败并提示手动更新八张聊天截图。
+- 新增 `preview:replace-preview-images`，按开发者确认的批次核验内容、备份并写回。生成命令不改正式图片。
+- 假数据同步音韵季白鸟羽翼斗篷名称，补充测试模式仍可能访问图片服务的说明。
 
 ## 0.3.0-beta.13+20261219 — 2026-12-19
 

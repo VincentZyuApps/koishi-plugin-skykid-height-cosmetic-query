@@ -61,7 +61,7 @@
 
 ## 🧪 测试模式
 
-所有查询命令都支持 `--dry` / `--dryrun`。测试模式不会请求后端，只使用假数据测试文字或图片样式。
+所有查询命令都支持 `--dry` / `--dryrun`。测试模式跳过真实账号查询，使用假数据测试文字和图片样式。出图、封面、徽标和装扮图标仍可能访问绘图服务。
 
 ```text
 测身高.pptr --dryrun
@@ -121,6 +121,34 @@ QQ Markdown 相关输出仅支持 Koishi 的 QQ 官方 Bot 平台，非 QQ 平�
 Puppeteer / Takumi 是本地生成图片。若要嵌入 QQ Markdown，需要通过 `server` 或 `assets` 生成公网图片 URL；server 模式缓存目录为 `ctx.baseDir/cache/skykid-height-cosmetic-query`，暴露路由为 `/skykid-height-cosmetic-query/cache/:name`。
 
 ## 🖼️ 效果预览
+
+<details>
+<summary>开发者工具 · 一键生成和审核 6 张原生预览图</summary>
+
+在安装好依赖的 Yarn 4 工作区内进入本插件目录。使用 Node.js 22 或更高版本和本机 Chrome / Edge，默认字体位于工作区的 `data/fonts/LXGWWenKaiMono-Regular.ttf`。
+
+```bash
+yarn preview:generate-preview-images --open
+yarn preview:generate-preview-images --base-url http://127.0.0.1:60704
+yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --dark
+```
+
+默认从插件的绘图服务获取图片和中文名。每次运行只把所选图片、`index.html` 和 `manifest.json` 写入已忽略的 `temp/preview/`。打开对比页可以筛选、放大、滑动对照新旧图片。只审核当前批次列出的文件。
+
+| 参数 | 用途 |
+| --- | --- |
+| `--mode dryrun\|live\|all` | 假数据和脱敏实测样本，默认两组。不会查询好友码或发送 QQ 消息。 |
+| `--renderer pptr\|takumi\|api\|all` | 默认包含三种渲染器。FastAPI 返回的 JPEG 会转为 PNG。 |
+| `--preset 1\|2\|3` | live 使用国服白鸟斗、猫猫头或美西螈，默认白鸟斗。 |
+| `--base-url` | 指定绘图服务，支持路径前缀。 |
+| `--browser`、`--font` | 指定浏览器和霞鹜文楷的路径。 |
+| `--dark`、`--open` | 本地渲染器使用深色主题，或生成后打开对比页。 |
+
+单张失败会打印文件名和原因，继续处理其他图片，末尾输出成功数与总数。有失败时退出码非零，禁止写回。缺少徽标或查名失败时可以沿用原始标题或样本名称，控制台和对比页会标出警告。其余 8 张 Text、Forward、QQ Markdown Style 和 Table 由开发者手动截图。
+
+开发者审核并明确同意后，执行 `yarn preview:replace-preview-images` 并按提示输入确认语。脚本校验批次和新旧文件的 SHA-256，备份到 `temp/preview-backups/<批次号>/`，仅复制本批有变化的原生图片，不重新渲染。详见 [AGENTS.md](./AGENTS.md)。
+
+</details>
 
 ### 🧪 测试模式 dryrun
 

@@ -153,7 +153,7 @@ export const usage = `
     <summary style="${summaryStyle}"><b style="color: #059669;">🧪 常用命令修饰选项（测试 / 深色 / 调试）</b></summary>
     <div style="${detailsBodyStyle}">
       <p style="margin: 4px 0;"><b>🧪 样式测试模式（--dry / --dryrun）：</b></p>
-      <p style="margin: 2px 0;">跳过外部请求与数据解码，使用假数据测试各渲染器的排版与图片样式：</p>
+      <p style="margin: 2px 0;">跳过账号查询与数据解码，使用假数据测试排版。绘图、封面、徽标和图标仍可能请求图片服务。</p>
       <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.pptr --dryrun
   查询光崽身高装扮.takumi --dry
   查询光崽身高装扮.api --dryrun</code></pre>

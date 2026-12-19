@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光崽档案 · 出图对比</title>
+<link rel="icon" href="../../docs/images/logo.png">
+<style>
+:root{color-scheme:light;--paper:#eef4f7;--panel:#fff;--text:#132f42;--muted:#536d81;--line:#d6e2ea;--accent:#076e75;--tint:#dbf3ee;--issue:#a8411c;--soft:#f4f8fa}
+:root[data-dark=true]{color-scheme:dark;--paper:#0c1822;--panel:#172937;--text:#e0f3fb;--muted:#abc1d1;--line:#304657;--accent:#82e8d0;--tint:#153f42;--issue:#ffbc7b;--soft:#11202c}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1340px;padding:0 4vw 60px;background:var(--paper);color:var(--text);font:16px/1.55 Review,"Microsoft YaHei",sans-serif}
+header,nav,.row,figcaption,.brand,.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,nav,.row,figcaption{justify-content:space-between}
+header{padding:24px 0;border-bottom:1px solid var(--line)}header img{background:#174763;border-radius:50%;width:46px;height:46px}
+h1{margin:26px 0 4px;font-size:clamp(25px,3vw,38px)}h2{font-size:22px;margin:0}small,p,figcaption{color:var(--muted)}p{margin:4px 0;overflow-wrap:anywhere}
+button,select{color:var(--text);font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 14px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}nav{margin:24px 0 18px}.filters{gap:6px}
+button[aria-pressed=true],.pill{background:var(--tint);color:var(--accent);border-color:transparent}
+.pill{padding:3px 12px;font-size:14px;border-radius:30px}.issue{color:var(--issue)}
+article{margin:0 0 24px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,24px);box-shadow:0 8px 26px #15293c06}
+.row{margin-bottom:12px}.grid{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+figure{margin:0;min-width:0}figcaption{padding:4px 0 10px;font-size:14px}figcaption b{color:var(--text)}
+figure img{width:100%;display:block;border-radius:10px;cursor:zoom-in}
+.empty{padding:50px 12px;text-align:center;border:1px dashed var(--line);border-radius:10px;overflow-wrap:anywhere}
+.slide{margin:auto;max-width:840px}.stage{position:relative;isolation:isolate}.stage img{width:100%;display:block}
+.stage img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split));height:100%;object-fit:contain;object-position:top;background:var(--soft)}
+.stage:after{content:"";position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}dialog{background:var(--panel);border:none;border-radius:15px;padding:12px;max-width:97vw;max-height:96vh}
+dialog::backdrop{background:#041620ca}dialog img{display:block;max-width:90vw;cursor:zoom-in}dialog img.full{max-width:none;cursor:zoom-out}
+dialog button{position:fixed;right:4vw;top:4vh}footer{font-size:14px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:680px){.grid{grid-template-columns:1fr}body{padding:0 12px 30px}header small{display:none}button,select{padding:6px 10px}.filters{gap:4px}}
+</style>
+<header>
+ <div class="brand"><img src="../../docs/images/logo.png" alt=""><b>光崽档案</b><small id="version"></small></div>
+ <select id="theme" aria-label="主题"><option value="auto">跟随系统</option><option value="light">白天</option><option value="dark">黑夜</option></select>
+</header>
+<main>
+ <h1 id="summary"></h1>
+ <p id="details"></p>
+ <nav>
+  <div id="filter" class="filters"></div>
+  <select id="renderer" aria-label="渲染方式"><option value="">全部渲染方式</option><option value="pptr">Puppeteer</option><option value="takumi">Takumi</option><option value="api">FastAPI</option></select>
+ </nav>
+ <div id="list"></div>
+ <p id="none" class="empty" hidden>没有符合条件的图片</p>
+</main>
+<footer>本页仅供审核。点击图片放大，再点一次查看原始尺寸。Text、Forward 和两种 QQ Markdown 共 8 张请手动截图。</footer>
+<dialog id="zoom"><button>关闭 ×</button><img alt="放大查看"></dialog>
+<script>
+const batch=/*BATCH*/
+const $=s=>document.querySelector(s)
+function el(tag, content='', cls=''){
+  const node=document.createElement(tag)
+  node.textContent=content
+  node.className=cls
+  return node
+}
+if(batch.font && window.FontFace){
+  const font=new FontFace('Review','url('+JSON.stringify(batch.font)+')')
+  font.load().then(face=>document.fonts.add(face)).catch(()=>{})
+}
+const dark=matchMedia('(prefers-color-scheme: dark)')
+function theme(){
+  const v=$('#theme').value
+  document.documentElement.dataset.dark=v==='dark'||v==='auto'&&dark.matches
+}
+$('#theme').onchange=theme
+dark.addEventListener('change',theme)
+theme()
+const ok=batch.images.filter(i=>i.after).length
+const changed=i=>i.after&&i.before?.sha256!==i.after.sha256
+$('#version').textContent='KOISHI  /  '+batch.version
+$('#summary').textContent='出图对比 · 成功 '+ok+' / '+batch.images.length
+$('#details').textContent='批次 '+batch.id+'  ·  '+new Date(batch.created).toLocaleString('zh-CN')+'  ·  '+batch.preset+'  ·  本地渲染'+(batch.dark?'深色':'浅色')+'  ·  '+batch.backend
+const zoom=$('#zoom'), large=$('#zoom img')
+$('#zoom button').onclick=()=>zoom.close()
+large.onclick=()=>large.classList.toggle('full')
+zoom.onclick=e=>{if(e.target===zoom)zoom.close()}
+function picture(label,src,info,error){
+  const figure=el('figure')
+  if(!info){
+    figure.append(el('figcaption',label),el('div',error||'暂无图片','empty issue'))
+    return figure
+  }
+  const cap=el('figcaption')
+  cap.append(el('b',label),el('span',info.width+' × '+info.height+'  ·  '+(info.bytes/1024).toFixed(1)+' KiB'))
+  const image=el('img')
+  image.alt=label
+  image.src=src+'?v='+info.sha256
+  image.onclick=()=>{large.src=image.src;large.className='';zoom.showModal()}
+  figure.append(cap,image)
+  return figure
+}
+const cards=batch.images.map(item=>{
+  const card=el('article'),row=el('div','','row'),head=el('div','','brand'),grid=el('div','','grid')
+  const name={pptr:'Puppeteer',takumi:'Takumi',api:'FastAPI'}[item.kind]
+  head.append(el('h2',name+' · '+(item.mode==='live'?batch.preset:'测试假数据')),
+    el('span',item.error?'失败':changed(item)?'有变化':'相同',item.error?'pill issue':'pill'),el('small',item.ms+' ms'))
+  row.append(head)
+  card.append(row)
+  for(const w of item.warnings||[]) card.append(el('p','⚠ '+w,'issue'))
+  grid.append(picture('仓库原图','../../docs/images/preview/'+item.file,item.before),
+    picture('临时预览',item.file,item.after,item.error))
+  card.append(grid)
+  if(item.before&&item.after){
+    const button=el('button','滑动对比'),slide=el('div','','slide'),stage=el('div','','stage'),range=el('input')
+    range.type='range';range.value=50;range.ariaLabel='新旧图分界线'
+    range.oninput=()=>stage.style.setProperty('--split',range.value+'%')
+    range.oninput()
+    stage.append(...Array.from(grid.querySelectorAll('img'),i=>i.cloneNode()))
+    slide.append(el('small','左侧原图 · 右侧预览'),range,stage)
+    slide.hidden=true
+    card.append(slide)
+    button.onclick=()=>{slide.hidden=!slide.hidden;grid.hidden=!slide.hidden;button.textContent=slide.hidden?'滑动对比':'并排查看'}
+    row.append(button)
+  }
+  $('#list').append(card)
+  return {item,card}
+})
+let test=()=>true
+function filter(){
+  let count=0
+  for(const {item,card} of cards){
+    card.hidden=!test(item)||Boolean($('#renderer').value&&item.kind!==$('#renderer').value)
+    if(!card.hidden)count++
+  }
+  $('#none').hidden=!!count
+}
+$('#renderer').onchange=filter
+for(const [name,fn] of [['全部',()=>true],['假数据',i=>i.mode==='dryrun'],['实测样本',i=>i.mode==='live'],['有变化',changed],['失败',i=>i.error]]){
+  const button=el('button',name+' '+batch.images.filter(fn).length)
+  button.onclick=()=>{
+    test=fn
+    for(const b of $('#filter').children)b.setAttribute('aria-pressed',String(button===b))
+    filter()
+  }
+  $('#filter').append(button)
+  if(name==='全部')button.click()
+}
+</script>
+</html>

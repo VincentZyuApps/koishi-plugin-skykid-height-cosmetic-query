@@ -226,7 +226,7 @@ export function registerHeightCommand(
   const command = ctx.command(`${commandName} [code:string]`, description)
   if (aliases.length) command.alias(...aliases)
   command
-    .option('dryRun', '--dry, --dryrun 跳过后端请求，使用假数据测试输出样式')
+    .option('dryRun', '--dry, --dryrun 跳过账号查询，使用假数据测试输出样式，图片仍可能请求绘图服务')
     .option('enableDarkMode', '-d, --dark, --darkmode [enableDarkMode:string] 启用深色模式，可选值：true/false/on/off/dark/light/深色/浅色')
     .option('verbose', '-v, --verbose 在 session 和 console 打印详细参数信息')
     .action(async ({ session, options }, code) => {
