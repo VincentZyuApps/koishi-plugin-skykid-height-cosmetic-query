@@ -17,6 +17,7 @@ button[aria-pressed=true],.pill{background:var(--tint);color:var(--accent);borde
 .pill{padding:3px 12px;font-size:14px;border-radius:30px}.issue{color:var(--issue)}
 article{margin:0 0 24px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,24px);box-shadow:0 8px 26px #15293c06}
 .row{margin-bottom:12px}.grid{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media(min-width:900px){.grid.paired{grid-template-columns:1fr 2fr}}
 figure{margin:0;min-width:0}figcaption{padding:4px 0 10px;font-size:14px}figcaption b{color:var(--text)}
 figure img{width:100%;display:block;border-radius:10px;cursor:zoom-in}
 .empty{padding:50px 12px;text-align:center;border:1px dashed var(--line);border-radius:10px;overflow-wrap:anywhere}
@@ -69,7 +70,10 @@ const ok=batch.images.filter(i=>i.after).length
 const changed=i=>i.after&&i.before?.sha256!==i.after.sha256
 $('#version').textContent='KOISHI  /  '+batch.version
 $('#summary').textContent='出图对比 · 成功 '+ok+' / '+batch.images.length
-$('#details').textContent='批次 '+batch.id+'  ·  '+new Date(batch.created).toLocaleString('zh-CN')+'  ·  '+batch.preset+'  ·  本地渲染'+(batch.dark?'深色':'浅色')+'  ·  '+batch.backend
+const themeLabel={both:'左白天，右黑夜',light:'白天',dark:'黑夜'}[batch.theme]
+$('#details').textContent=['批次 '+batch.id,new Date(batch.created).toLocaleString('zh-CN'),
+  batch.images.some(i=>i.mode==='live')&&batch.preset,
+  batch.images.some(i=>i.kind!=='api')&&('本地预览 · '+themeLabel),batch.backend].filter(Boolean).join('  ·  ')
 const zoom=$('#zoom'), large=$('#zoom img')
 $('#zoom button').onclick=()=>zoom.close()
 large.onclick=()=>large.classList.toggle('full')
@@ -92,13 +96,15 @@ function picture(label,src,info,error){
 const cards=batch.images.map(item=>{
   const card=el('article'),row=el('div','','row'),head=el('div','','brand'),grid=el('div','','grid')
   const name={pptr:'Puppeteer',takumi:'Takumi',api:'FastAPI'}[item.kind]
+  const paired=item.kind!=='api'&&batch.theme==='both'
+  if(paired&&item.after&&item.before&&item.after.width/item.after.height>1.5*item.before.width/item.before.height) grid.classList.add('paired')
   head.append(el('h2',name+' · '+(item.mode==='live'?batch.preset:'测试假数据')),
     el('span',item.error?'失败':changed(item)?'有变化':'相同',item.error?'pill issue':'pill'),el('small',item.ms+' ms'))
   row.append(head)
   card.append(row)
   for(const w of item.warnings||[]) card.append(el('p','⚠ '+w,'issue'))
   grid.append(picture('仓库原图','../../docs/images/preview/'+item.file,item.before),
-    picture('临时预览',item.file,item.after,item.error))
+    picture(paired?'临时预览 · 左白天，右黑夜':'临时预览',item.file,item.after,item.error))
   card.append(grid)
   if(item.before&&item.after){
     const button=el('button','滑动对比'),slide=el('div','','slide'),stage=el('div','','stage'),range=el('input')

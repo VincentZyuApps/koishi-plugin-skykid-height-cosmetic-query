@@ -123,7 +123,7 @@ function generateBaseHelpMarkdown(config: Config): string {
     `- 🌐 **API 远程出图**：\`${buildCommandName(config, config.apiCommandSuffix)}\` ${targetPlaceholder}`,
     `- 💫 **QQ Markdown 卡片**：\`${buildCommandName(config, config.qqMdStyleCommandSuffix)}\` ${targetPlaceholder}`,
     `- 📊 **QQ Markdown 表格**：\`${buildCommandName(config, config.qqMdTableCommandSuffix)}\` ${targetPlaceholder}`,
-    `- 📝 **纯文本输出**：\`${buildCommandName(config, config.textCommandSuffix)}\` ${targetPlaceholder}`,
+    `- 📝 **文字与装扮图标**：\`${buildCommandName(config, config.textCommandSuffix)}\` ${targetPlaceholder}`,
     `- 📨 **OneBot 合并转发**：\`${buildCommandName(config, config.forwardCommandSuffix)}\` ${targetPlaceholder}`,
     `- ❔ **查看帮助**：\`${buildCommandName(config, config.helpCommandSuffix)}\``,
   ]

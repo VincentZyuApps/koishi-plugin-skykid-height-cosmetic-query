@@ -21,12 +21,15 @@ function openPage(file) {
 function options(argv) {
   const { values } = parseArgs({ args: argv, options: {
     mode: { type: 'string', default: 'all' }, renderer: { type: 'string', default: 'all' },
-    preset: { type: 'string', default: '1' }, dark: { type: 'boolean' }, open: { type: 'boolean' },
+    preset: { type: 'string', default: '1' }, open: { type: 'boolean' },
+    light: { type: 'boolean' }, dark: { type: 'boolean' },
     'base-url': { type: 'string' }, browser: { type: 'string' }, font: { type: 'string' },
   } })
   if (![...modes, 'all'].includes(values.mode)) throw Error('--mode 支持 dryrun、live、all')
   if (![...renderers, 'all'].includes(values.renderer)) throw Error('--renderer 支持 pptr、takumi、api、all')
   if (!['1', '2', '3'].includes(values.preset)) throw Error('--preset 支持 1、2、3')
+  if (values.light && values.dark) throw Error('同时预览两种主题时，请省略 --light 和 --dark')
+  values.theme = values.dark ? 'dark' : values.light ? 'light' : 'both'
   return values
 }
 
@@ -39,11 +42,12 @@ async function generate(dir, args, renderer) {
   const images = []
   const batch = {
     version, created: new Date().toISOString(), state: 'running', images,
-    preset: fixtures[args.preset].title, dark: Boolean(args.dark), backend: renderer.backend,
+    preset: fixtures[args.preset].title, theme: args.theme, backend: renderer.backend,
   }
   // 生成中断时不能继续套用上一次的确认。
   write(manifest, JSON.stringify(batch))
   console.log('SkyKid ' + version + ' · ' + tasks.length + ' 张原生预览 · ' + renderer.backend)
+  if (args.theme === 'both' && args.renderer !== 'api') console.log('Puppeteer / Takumi · 左侧白天，右侧黑夜，每组拼为一张 PNG')
   let success = 0
   for (const { mode, kind } of tasks) {
     const file = filename(mode, kind)
@@ -111,9 +115,9 @@ async function main([action, ...argv]) {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.log(action === 'replace'
       ? 'yarn preview:replace-preview-images\n请先审核 temp/preview/index.html。经开发者确认后按提示输入 REPLACE 和批次号。'
-      : 'yarn preview:generate-preview-images [--open] [--dark] [--mode dryrun|live|all] [--renderer pptr|takumi|api|all]\n'
+      : 'yarn preview:generate-preview-images [--open] [--light|--dark] [--mode dryrun|live|all] [--renderer pptr|takumi|api|all]\n'
         + '  [--preset 1|2|3] [--base-url URL] [--font PATH] [--browser PATH]\n'
-        + '默认生成 6 张原生图片至 temp/preview/，不会覆盖正式图片。')
+        + '默认生成 6 张图片至 temp/preview/。Puppeteer 和 Takumi 默认左白天、右黑夜，FastAPI 保持单图。')
     return
   }
   if (action === 'replace') return confirmBatch(argv)

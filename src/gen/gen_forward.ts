@@ -1,20 +1,16 @@
+import { h } from 'koishi'
 import type { HeightResult } from '../types'
 import { formatDate, getHeightView } from './gen_text'
+import { messageTitle, outfitLine, type MessageImages } from './message_images'
 
 /**
- * 📨 生成 OneBot 合并转发 XML 消息。
+ * 📨 使用原生消息节点，装扮名和反馈中的特殊字符始终按文字处理。
  */
-export function generateHeightForward(result: HeightResult, feedbackNotice?: string, coverDataUrl?: string): string {
+export function generateHeightForward(result: HeightResult, feedbackNotice?: string, cover?: Buffer | null, images?: MessageImages) {
   const view = getHeightView(result)
 
-  /**
-   * 🧱 拼接单条合并转发节点。
-   */
-  const addMessage = (authorName: string, content: string) => `
-    <message>
-      <author name="${escapeAttr(authorName)}"/>
-      ${escapeText(content)}
-    </message>`
+  const message = (name: string, ...content: h[]) =>
+    h('message', {}, [h('author', { name }), ...content])
 
   const basic = [
     ...(result.dryRun ? ['🧪⚠️ 假数据测试模式：仅用于测试合并转发格式，不是真实查询结果。'] : []),
@@ -28,40 +24,16 @@ export function generateHeightForward(result: HeightResult, feedbackNotice?: str
     .map(([label, value]) => `📏 ${label}：${value}`)
     .join('\n')
 
-  const outfitRows = view.outfitRows
-    .map(([label, value]) => `🏷️ ${label}：${value}`)
-    .join('\n')
-
-  const cover = coverDataUrl
-    ? `
-    <message>
-      <author name="🖼️ 封面"/>
-      <img src="${escapeAttr(coverDataUrl)}"/>
-    </message>`
-    : ''
-
-  const messages = [
-    cover,
-    addMessage('🌌 光遇身高查询', basic),
-    addMessage('📏 身高信息', heightRows),
-    outfitRows ? addMessage('🎒 装扮信息', outfitRows) : '',
-    addMessage('⚠️ 说明', view.notice),
-    feedbackNotice ? addMessage('📢 标注反馈', feedbackNotice) : '',
-  ].filter(Boolean).join('\n')
-
-  return `<message forward>\n${messages}\n</message>`
-}
-
-/**
- * 🧼 转义 XML 文本内容。
- */
-function escapeText(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-/**
- * 🔐 转义 XML 属性内容。
- */
-function escapeAttr(value: string): string {
-  return escapeText(value).replace(/"/g, '&quot;')
+  const outfits = view.outfits.flatMap(({ slot, label, value }, index) => [
+    ...(index ? [h.text('\n')] : []),
+    ...outfitLine(`${label}：${value}`, images?.icons[slot]),
+  ])
+  return h('message', { forward: true }, [
+    ...(cover ? [message('🖼️ 封面', h.image(cover, 'image/jpeg'))] : []),
+    message('🌌 光遇身高查询', ...messageTitle(images), h.text(basic)),
+    message('📏 身高信息', h.text(heightRows)),
+    ...(outfits.length ? [message('🎒 装扮信息', ...outfits)] : []),
+    message('⚠️ 说明', h.text(view.notice)),
+    ...(feedbackNotice ? [message('📢 标注反馈', h.text(feedbackNotice))] : []),
+  ])
 }

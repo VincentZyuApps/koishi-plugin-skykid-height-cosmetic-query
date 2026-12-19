@@ -179,7 +179,7 @@ export async function renderHeightTakumi(
               const icon = options.icons?.[slot]
               const available = cardWidth - 24 - (icon ? iconSize + 10 : 0)
               const name = stripEmoji(value)
-              const fontSize = Math.max(15, Math.min(22, Math.floor(available / Math.max(1, [...name].length))))
+              const fontSize = Math.max(18, Math.min(22, Math.floor(available / Math.max(1, [...name].length))))
               return container({
                 style: {
                   width: cardWidth, minHeight: cardHeight, backgroundColor: t.card,
@@ -194,7 +194,7 @@ export async function renderHeightTakumi(
                       text(label, { fontSize: 14, fontWeight: 360, color: t.muted }),
                       text(name, empty
                         ? { fontSize: 18, fontWeight: 340, lineHeight: 1.45, color: emptyOutfitColor(options.darkMode) }
-                        : { fontSize, fontWeight: 380, color: t.text }),
+                        : { width: '100%', textAlign: 'left', wordBreak: 'break-all', fontSize, fontWeight: 380, color: t.text }),
                     ],
                   }),
                 ],
@@ -211,7 +211,8 @@ export async function renderHeightTakumi(
     ],
   })
 
-  return Buffer.from(getRenderer(options.fontPath).render(root, { width, height, format: 'png' }))
+  // 估算高度只作下限，长名称换行时让画布随内容增高。
+  return Buffer.from(getRenderer(options.fontPath).render(root, { width, format: 'png' }))
 }
 
 /**

@@ -153,7 +153,8 @@ h2::before{content:"";width:1.1rem;height:1.48rem;background:var(--gold);clip-pa
 .dark .tone-empty{background:#52627b;opacity:.75}
 .gear-copy{min-width:0;container-type:inline-size;flex:1}
 .gear-label{font-size:.95rem;margin-bottom:.27rem}
-.gear-value{font-size:clamp(1rem,10.8cqi,1.17rem);font-weight:bold;text-wrap:balance}
+/* 优先排满首行，尽量避免末行只剩一个字。 */
+.gear-value{font-size:clamp(1rem,10.8cqi,1.17rem);font-weight:bold;text-align:left;word-break:break-all;text-wrap:pretty}
 .gear-value.is-empty{font-size:.91rem;font-weight:normal;color:${emptyOutfitColor(dark)}}
 footer{padding:1.15rem 0 1.35rem;gap:1rem;font-size:.9rem}
 .stars{color:var(--gold);letter-spacing:.2em;white-space:nowrap}

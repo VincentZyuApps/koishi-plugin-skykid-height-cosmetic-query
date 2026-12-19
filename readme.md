@@ -34,7 +34,8 @@
 
 | 输出 | 图片处理 |
 | --- | --- |
-| `.text`、`.forward` | 封面在文字前，转发时放到首节点。普通消息直接发送图片。 |
+| `.text` | 默认先放封面，正文标题带 Logo，装扮图标紧挨对应的部位和中文名。QQ 官方 Bot 使用一条 Markdown，发送失败时回退为普通文字和可用的封面。 |
+| `.forward` | 默认首节点放封面，状态节点带 Logo。十件装扮的图标和中文名按行放在同一个装扮节点内。 |
 | `.pptr`、`.takumi` | Koishi 直连后端获取 Logo 和装扮图标，本地合成。普通消息先发可选封面，再发本地图。QQ Markdown 分别按来源托管。 |
 | `.api` | FastAPI 主整图。QQ Markdown 可使用公网直链。 |
 | `.md-style`、`.md-table` | 可附加封面，标题 Logo 和每件装扮的图标共用 FastAPI 图片托管方式。 |
@@ -114,7 +115,7 @@ Puppeteer 和 Takumi 出图命令支持 `-d` / `--dark` / `--darkmode`。可选�
 
 ## 🖼️ 输出方式
 
-- 📝 `text`：纯文本
+- 📝 `text` 文字与装扮图标
 - 📨 `forward`：OneBot 合并转发
 - 🖼️ `pptr`：Puppeteer 出图
 - ⚡ `takumi`：`@takumi-rs/wasm` 出图
@@ -150,6 +151,7 @@ Puppeteer / Takumi 是本地生成图片。若要嵌入 QQ Markdown，需要通�
 ```bash
 yarn preview:generate-preview-images --open
 yarn preview:generate-preview-images --base-url http://127.0.0.1:60704
+yarn preview:generate-preview-images --preset 3
 yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --dark
 ```
 
@@ -162,7 +164,8 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 | `--preset 1\|2\|3` | live 使用国服白鸟斗、猫猫头或美西螈，默认白鸟斗。 |
 | `--base-url` | 指定绘图服务，支持路径前缀。 |
 | `--browser`、`--font` | 指定浏览器和霞鹜文楷的路径。 |
-| `--dark`、`--open` | 本地渲染器使用深色主题，或生成后打开对比页。 |
+| `--light`、`--dark` | Puppeteer 和 Takumi 默认将白天与黑夜按原尺寸左右拼成一张 PNG，左浅右深。指定其中一个选项可只生成对应主题。FastAPI 保持单图。 |
+| `--open` | 生成后打开对比页。 |
 
 单张失败会打印文件名和原因，继续处理其他图片，末尾输出成功数与总数。有失败时退出码非零，禁止写回。缺少徽标或查名失败时可以沿用原始标题或样本名称，控制台和对比页会标出警告。其余 8 张 Text、Forward、QQ Markdown Style 和 Table 由开发者手动截图。
 
@@ -209,7 +212,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 #### 📨 OneBot 合并转发消息 (`.forward`)
 
 > 💡 **指令调用**：`测身高.forward [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.forward` 等）<br>
-> 📌 **方式解析**：以聊天记录合并转发节点形式发送，不刷屏，支持 OneBot、Red 等协议平台。
+> 📌 合并转发通过首节点展示封面。状态节点显示项目徽标，装扮节点按部位展示图标与中文名。下方历史截图仅供参考。
 
 ↓ 实际效果预览：
 
@@ -228,10 +231,10 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 ---
 
-#### 📝 纯文本直接输出 (`.text`)
+#### 📝 文字与装扮图标 (`.text`)
 
 > 💡 **指令调用**：`测身高.text [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.text` 等）<br>
-> 📌 **方式解析**：直接拼接纯文本与 Emoji 符号，轻量极速，适合无图形环境或弱网环境。
+> 📌 回复里的身高和装扮名称可以直接复制。关闭 `textShowApiCover` 和 `textShowInlineImages` 后只发文字。下方为历史截图。
 
 ↓ 实际效果预览：
 
@@ -328,13 +331,14 @@ flowchart TD
 | `enableHelpCommand` | `boolean` | `true` | 注册帮助指令。 |
 | `helpCommandSuffix` | `string` | `帮助` | 帮助指令后缀。 |
 
-#### 📝 纯文本指令设置
+#### 📝 文字指令设置
 
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
-| `enableTextCommand` | `boolean` | `true` | 注册纯文本查询指令。 |
-| `textCommandSuffix` | `string` | `text` | 纯文本指令后缀。 |
-| `textShowApiCover` | `boolean` | `true` | 纯文本回复是否附加 FastAPI 封面图；Koishi 获取失败时保留纯文本。 |
+| `enableTextCommand` | `boolean` | `true` | 注册文字查询指令。 |
+| `textCommandSuffix` | `string` | `text` | 文字指令后缀。 |
+| `textShowApiCover` | `boolean` | `true` | 在回复开头附加 FastAPI 封面图。 |
+| `textShowInlineImages` | `boolean` | `true` | 正文显示 Logo 和单品图标。QQ 官方 Bot 使用 QQ Markdown 的图片托管和图标尺寸设置。 |
 
 #### 📨 合并转发指令设置
 
@@ -343,6 +347,7 @@ flowchart TD
 | `enableForwardCommand` | `boolean` | `true` | 注册合并转发查询指令。 |
 | `forwardCommandSuffix` | `string` | `forward` | 合并转发指令后缀。 |
 | `forwardShowApiCover` | `boolean` | `true` | 合并转发是否在首节点附加 FastAPI 封面图；Koishi 获取失败时省略封面。 |
+| `forwardShowInlineImages` | `boolean` | `true` | 状态节点显示 Logo，装扮节点逐行显示图标和中文名。 |
 | `forwardPlatforms` | `Array<ForwardPlatformConfig>` | `onebot(否), red(否), discord(否)` | 允许合并转发的平台与引用策略列表表格；配置平台名称、是否quote触发指令的消息以及是否启用。 |
 
 #### 🖼️ 本地开源渲染出图设置
@@ -376,7 +381,7 @@ flowchart TD
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
 | `enableQuote` | `boolean` | `true` | 回复时是否引用触发消息。 |
-| `textMaxLength` | `number` | `1500` | 纯文本输出最大长度。 |
+| `textMaxLength` | `number` | `1500` | 文字正文长度上限，图片数据不计入长度。 |
 | `hideFullUuid` | `boolean` | `true` | 是否不显示完整 UUID；开启后显示前 10 个字符并追加 `......`，关闭后显示完整 UUID。 |
 | `showFullUnknownOutfitId` | `boolean` | `true` | 未知装扮是否显示完整 ID；默认显示完整 ID `未知装扮(123456)`，关闭时显示为 `未知装扮(123...)`。 |
 | `useCustomFont` | `boolean` | `true` | 是否使用自定义字体路径；开启后会检查 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`，缺失或 hash 校验失败时尝试从 Gitee / GitHub 下载；关闭后 Puppeteer / Takumi 使用系统默认字体，并跳过字体下载。 |
@@ -417,7 +422,7 @@ flowchart TD
 
 后端开源，默认使用作者提供的公网 CF 线路。也可以将 `imageApiBaseUrl` 改为自建地址，例如 `http://127.0.0.1:60704`。升级时先更新并重启后端，已有插件配置中的显式值优先。
 
-FastAPI 从 beta.15 起在主图和附加封面中直接绘制项目徽标，文字和转发模式沿用封面内的徽标，关闭封面可保持纯文字。Puppeteer 和 Takumi 从 `/img/logo.png`、`/img/cosmetic/{slot}/{id}?size=medium` 并行读取素材，缺图保留文字。插件在内存中缓存徽标 30 分钟、本地渲染图标 5 分钟，不随包分发图片。
+FastAPI 在主图和附加封面中直接绘制项目徽标。普通文字消息、合并转发、Puppeteer 和 Takumi 从 `/img/logo.png`、`/img/cosmetic/{slot}/{id}?size=medium` 并行读取素材，插件在内存中缓存徽标 30 分钟、单品图标 5 分钟。普通消息中的徽标和单品图标均为 48×48 像素，实际显示大小由客户端决定。关闭封面或封面失败时仍可显示正文图片。单件图标获取失败时保留 🏷️ 和文字。
 
 查名、徽标、每个图标、整图和封面分别计时。封面和图标遇到临时故障最多重试 2 次，首次请求、重试和间隔共用单次资源的预算。耗尽预算立即停止。开发者预览使用同一默认值。该设置不控制腾讯直连、资源上传和本地绘图耗时。
 

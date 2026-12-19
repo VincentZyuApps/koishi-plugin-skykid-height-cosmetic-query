@@ -7,9 +7,61 @@ const http = require('node:http')
 const { Jimp } = require('jimp')
 const { generate, options } = require('../scripts/preview.cjs')
 const { readBatch, replace, docs, output, filename, batchId, manual, modes } = require('../scripts/preview/files.cjs')
-const { createRenderer, example } = require('../scripts/preview/render.cjs')
+const { createRenderer, example, renderThemes } = require('../scripts/preview/render.cjs')
 
 const makePng = color => new Jimp({ width: 30, height: 20, color }).getBuffer('image/png')
+
+test('Puppeteer 装扮名左对齐，长名称不再均分两行', async () => {
+  const { renderHeightPptr } = require('../src/gen/gen_image_pptr')
+  let html
+  const page = { setContent(value) { html = value }, setViewport() {}, waitForSelector() {},
+    evaluate: () => 1000, screenshot: () => '', close() {} }
+  await renderHeightPptr({ puppeteer: { page: () => page } }, example('live', '3'), { width: 880, imageType: 'png' })
+  const rule = html.match(/\.gear-value\{([^}]+)\}/)[1]
+  assert.match(rule, /text-align:\s*left/)
+  assert.doesNotMatch(rule, /balance|nowrap/)
+  assert.match(html, /我的世界村民方块面具/)
+})
+
+test('Takumi 窄图遇到长名称时向下扩展，连续英文也能换行', async t => {
+  const { renderHeightTakumi } = require('../src/gen/gen_image_takumi')
+  const { fontPath } = createRenderer({ preset: '3' })
+  if (!fs.existsSync(fontPath)) return t.skip('需要工作区的霞鹜文楷字体')
+  const sample = example('live', '3')
+  const opts = { width: 480, fontPath, darkMode: false, icons: { mask: await makePng(0x159cc4ff) } }
+  const render = async () => Jimp.read(await renderHeightTakumi(sample, opts))
+  const normal = await render()
+  sample.data.outfit.mask = 'SkyCosmetic'.repeat(12)
+  const long = await render()
+  assert.equal(long.width, normal.width)
+  assert.ok(long.height > normal.height)
+})
+
+test('本地预览默认左浅右深，保留两侧原尺寸，单主题只渲染一次', async () => {
+  const day = await makePng(0xf0f7ffff)
+  const night = await makePng(0x12213aff)
+  const calls = []
+  const render = async dark => { calls.push(dark); return dark ? night : day }
+  const pair = await Jimp.read(await renderThemes(options([]).theme, render))
+  assert.deepEqual([pair.width, pair.height], [60, 20])
+  for (const x of [0, 29]) assert.equal(pair.getPixelColor(x, 19), 0xf0f7ffff)
+  for (const x of [30, 59]) assert.equal(pair.getPixelColor(x, 0), 0x12213aff)
+  assert.deepEqual(calls, [false, true])
+  assert.equal(await renderThemes(options(['--light']).theme, render), day)
+  assert.equal(await renderThemes(options(['--dark']).theme, render), night)
+  assert.deepEqual(calls, [false, true, false, true])
+  assert.throws(() => options(['--light', '--dark']), /请省略/)
+})
+
+test('夜间渲染失败或两图尺寸不一致时，不输出半张预览', async () => {
+  const day = await makePng(0xffffffff)
+  await assert.rejects(renderThemes('both', async dark => {
+    if (dark) throw Error('night failed')
+    return day
+  }), /night failed/)
+  const small = await new Jimp({ width: 29, height: 20 }).getBuffer('image/png')
+  await assert.rejects(renderThemes('both', async dark => dark ? small : day), /尺寸不一致/)
+})
 
 async function sandbox(t) {
   // 此处的 docs 只位于本次测试专属的临时目录。
@@ -31,6 +83,7 @@ async function sandbox(t) {
 test('三种原生图各两张，八个消息截图仅打印提醒，生成前后正式目录一致', async t => {
   const { dir, renderer, target, before, logs } = await sandbox(t)
   const batch = await generate(dir, options([]), renderer)
+  assert.equal(batch.theme, 'both')
   assert.equal(batch.images.length, 6)
   assert.equal(readBatch(dir).id, batch.id)
   assert.match(logs.join('\n'), /成功 6\/6/)

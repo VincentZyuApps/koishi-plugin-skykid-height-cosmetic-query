@@ -64,14 +64,16 @@ export interface Config {
   helpGuideImagePath: string
   helpGuideImageWidth: string
   helpGuideImageHeight: string
-  // ---------- 📝 纯文本指令设置 ----------
+  // ---------- 📝 文字指令设置 ----------
   enableTextCommand: boolean
   textCommandSuffix: string
   textShowApiCover: boolean
+  textShowInlineImages: boolean
   // ---------- 📨 合并转发指令设置 ----------
   enableForwardCommand: boolean
   forwardCommandSuffix: string
   forwardShowApiCover: boolean
+  forwardShowInlineImages: boolean
   forwardPlatforms: ForwardPlatformConfig[]
   // ---------- 🖼️ 本地开源渲染出图设置 ----------
   enablePptrCommand: boolean
@@ -212,21 +214,26 @@ export const Config: Schema<Config> = Schema.intersect([
     }).description('❔ 帮助指令设置'),
 
     Schema.object({
-      enableTextCommand: Schema.boolean().default(true).description('📝 注册纯文本查询指令'),
-      textCommandSuffix: Schema.string().default('text').description('📝 纯文本指令后缀'),
+      enableTextCommand: Schema.boolean().default(true).description('📝 注册文字查询指令'),
+      textCommandSuffix: Schema.string().default('text').description('📝 文字指令后缀'),
       textShowApiCover: Schema.boolean().default(true).description([
-        '🖼️ <b>纯文本指令是否附加 FastAPI 封面图。</b>',
-        '封面含后端标题徽标。获取时在总时限内最多重试 2 次，失败时自动回退为不带封面的原始纯文本样式。',
+        '🖼️ <b>在文字回复开头附加 FastAPI 封面图。</b>',
+        '获取失败时只省略封面，不影响正文里的徽标和装扮图标。',
       ].join('<br/>')),
-    }).description('📝 纯文本指令设置'),
+      textShowInlineImages: Schema.boolean().default(true).description([
+        '🏷️ 正文标题显示项目 Logo，每件装扮的中文名前显示对应图标。普通消息由 Koishi 直连后端获取，QQ 官方 Bot 使用 Markdown 图片托管设置。',
+        '关闭此项和封面可只发纯文字。QQ Markdown 发送失败时保留文字和可用的封面。',
+      ].join('<br/>')),
+    }).description('📝 文字指令设置'),
 
     Schema.object({
       enableForwardCommand: Schema.boolean().default(true).description('📨 注册合并转发查询指令'),
       forwardCommandSuffix: Schema.string().default('forward').description('📨 合并转发指令后缀'),
       forwardShowApiCover: Schema.boolean().default(true).description([
         '🖼️ <b>合并转发指令是否在首节点附加 FastAPI 封面图。</b>',
-        '封面含后端标题徽标。获取时在总时限内最多重试 2 次，失败时自动回退为不带封面的原始合并转发样式。',
+        '获取失败时只省略封面，不影响正文里的徽标和装扮图标。',
       ].join('<br/>')),
+      forwardShowInlineImages: Schema.boolean().default(true).description('🏷️ 在状态节点开头显示项目 Logo，在装扮节点中逐行显示图标和中文名。Koishi 直连后端获取，缺图时保留文字。'),
       forwardPlatforms: Schema.array(Schema.object({
         platform: Schema.string().required().description('平台名称 (如 onebot, red, discord)'),
         enableQuote: Schema.boolean().default(false).description('是否quote触发指令的消息'),
@@ -267,7 +274,7 @@ export const Config: Schema<Config> = Schema.intersect([
 
   Schema.object({
     enableQuote: Schema.boolean().default(true).description('💬 回复时引用触发消息'),
-    textMaxLength: Schema.number().min(200).max(5000).step(100).default(1500).description('📏 纯文本最大长度'),
+    textMaxLength: Schema.number().min(200).max(5000).step(100).default(1500).description('📏 文字指令的正文最大长度，图片数据不计入长度'),
     hideFullUuid: Schema.boolean().default(true).description('🆔 是否不显示完整 UUID。开启后显示前 10 个字符并追加 ......，关闭后显示完整 UUID。'),
     showFullUnknownOutfitId: Schema.boolean().default(true).description('🏷️ 未知装扮是否显示完整 ID。开启时直接显示 未知装扮(123456)，关闭时显示为 未知装扮(123...)。'),
     useCustomFont: Schema.boolean().default(true).description('🔤 是否使用自定义字体路径。关闭后 Puppeteer / Takumi 图片使用系统默认字体，并跳过默认字体下载。'),

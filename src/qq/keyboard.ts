@@ -59,7 +59,7 @@ export const DEFAULT_QQ_MARKDOWN_KEYBOARD: KeyboardRows = {
           action: { type: 2, permission: { type: 2 }, data: '${commandPrefix}.api', enter: false },
         },
         {
-          render_data: { label: '📝 纯文本输出', style: 0 },
+          render_data: { label: '📝 文字与图标', style: 0 },
           action: { type: 2, permission: { type: 2 }, data: '${commandPrefix}.text', enter: false },
         },
       ],

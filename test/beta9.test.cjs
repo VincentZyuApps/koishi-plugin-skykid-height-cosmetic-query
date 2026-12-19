@@ -59,7 +59,7 @@ test('扫码查名失败仍能用数字 ID 出图，正确处理空槽和有符�
 test('身份与十个部位分开，普通转发封面在前，Puppeteer 和 Takumi 能渲染', async () => {
   assert.equal(getHeightView(mock).outfitRows.length, 10)
   assert.match(generateHeightText(mock), /紧身棉裤/)
-  const forward = generateHeightForward(mock, '', 'data:image/jpeg;base64,ABCD')
+  const forward = generateHeightForward(mock, '', Buffer.from('ABCD', 'base64')).toString()
   assert.ok(forward.indexOf('<img') < forward.indexOf(mock.code))
   assert.equal(forward.split(mock.code).length, 2)
   let html = ''

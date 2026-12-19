@@ -126,15 +126,15 @@ export const usage = `
 
   <!-- 折叠区域 2 -->
   <details style="${detailsStyle}">
-    <summary style="${summaryStyle}"><b style="color: #b45309;">📌 指令列表与输出形态（纯文本 / 转发 / 多引擎出图 / QQ Markdown）</b></summary>
+    <summary style="${summaryStyle}"><b style="color: #b45309;">📌 指令列表与输出形态（文字 / 转发 / 多引擎出图 / QQ Markdown）</b></summary>
     <div style="${detailsBodyStyle}">
       <p style="margin: 4px 0;">默认配置的主指令前缀是 <code>测身高</code>。默认配置的前缀别名包含 <code>查询光崽身高装扮</code>、<code>查询光崽身高</code>、<code>查询光崽装扮</code>、<code>查询身高</code>、<code>查询装扮</code>，每个前缀均可与以下子指令后缀自由搭配：</p>
       <ul style="margin: 4px 0; padding-left: 20px;">
-        <li>📝 <b>查询光崽身高装扮.text</b> - 纯文本输出（带装扮与详细身高编号）</li>
+        <li>📝 <b>查询光崽身高装扮.text</b> - 文字回复，默认附加封面、项目徽标和逐件装扮图标</li>
         <li>🖼️ <b>查询光崽身高装扮.pptr</b> - Puppeteer 浏览器渲染卡片图</li>
         <li>⚡ <b>查询光崽身高装扮.takumi</b> - 极速轻量的 <code>@takumi-rs/wasm</code> 本地出图</li>
         <li>🌐 <b>查询光崽身高装扮.api</b> - 外部 Fastapi Pillow 绘图后端出图</li>
-        <li>📨 <b>查询光崽身高装扮.forward</b> - OneBot 合并转发消息格式</li>
+        <li>📨 <b>查询光崽身高装扮.forward</b> - OneBot 合并转发，默认首节点放封面，正文显示徽标和装扮图标</li>
         <li>💫 <b>查询光崽身高装扮.md-style</b> - QQ 官方 Bot 专属 Markdown 格式风格</li>
         <li>📊 <b>查询光崽身高装扮.md-table</b> - QQ 官方 Bot 专属 Markdown 表格模式</li>
         <li>❔ <b>查询光崽身高装扮.帮助</b> - 快速查看命令使用帮助</li>

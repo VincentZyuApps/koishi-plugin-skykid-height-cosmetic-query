@@ -30,13 +30,14 @@ export function numberText(value: unknown): string {
   return String(value)
 }
 
-/**
- * 📝 生成纯文本身高查询结果。
- */
-export function generateHeightText(result: HeightResult, feedbackNotice?: string): string {
+type OutfitRow = ReturnType<typeof getHeightView>['outfits'][number]
+export const outfitTag = '🏷️ '
+
+/** 在插入图片前限制可见文字，保留每行对应的部位和完整 ID。 */
+export function heightTextLines(result: HeightResult, feedbackNotice?: string, maxLength = Infinity) {
   const data = result.data
   const view = getHeightView(result)
-  const lines = [
+  const lines: (string | OutfitRow)[] = [
     ...(result.dryRun ? ['🧪⚠️ 假数据测试模式：仅用于测试文字格式/图片样式，不是真实查询结果。', '=================='] : []),
     `✅ 状态：${result.message}`,
     '==================',
@@ -54,7 +55,7 @@ export function generateHeightText(result: HeightResult, feedbackNotice?: string
 
   if (view.outfitRows.length) {
     lines.push('==================', '🎒 装扮信息')
-    for (const [label, value] of view.outfitRows) lines.push(`🏷️ ${label}：${value}`)
+    lines.push(...view.outfits)
   }
   lines.push('==================', view.notice)
 
@@ -62,7 +63,23 @@ export function generateHeightText(result: HeightResult, feedbackNotice?: string
     lines.push('==================', feedbackNotice)
   }
 
-  return lines.join('\n')
+  const rows: { text: string; outfit?: OutfitRow }[] = []
+  for (const line of lines) {
+    const outfit = typeof line === 'string' ? undefined : line
+    // 先给缺图时使用的标签预留位置，不要在被截断的下一行留下孤立图标。
+    if (outfit) maxLength -= outfitTag.length
+    if (maxLength <= 0) break
+    const content = typeof line === 'string' ? line : `${line.label}：${line.value}`
+    const text = content.slice(0, maxLength).replace(/[\uD800-\uDBFF]$/, '')
+    if (text) rows.push({ text, outfit })
+    maxLength -= content.length + 1
+  }
+  return rows
+}
+
+export function generateHeightText(result: HeightResult, feedbackNotice?: string, maxLength?: number): string {
+  return heightTextLines(result, feedbackNotice, maxLength)
+    .map(({ text, outfit }) => outfit ? outfitTag + text : text).join('\n')
 }
 
 /** 本地出图共用的空槽字色。浅色卡片用深灰，深色卡片用浅灰。 */

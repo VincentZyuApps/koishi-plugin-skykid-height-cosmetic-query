@@ -39,7 +39,7 @@ async function logoUrl(ctx: Context, config: Config, logo: ProjectLogo) {
   return base && (ctx as any).server ? base + PROJECT_LOGO_ROUTE : ''
 }
 
-/** 仅用于两个原生 Markdown 标题。Puppeteer 和 Takumi 已经在图片内部绘制徽标。 */
+/** 用于文字和两种 Markdown 指令的标题。Puppeteer 和 Takumi 已在图片内绘制徽标。 */
 export async function markdownQueryTitle(ctx: Context, config: Config): Promise<string> {
   const direct = config.qqMarkdownApiImageStorageMode === 'origin'
   const logo = direct ? undefined : await loadProjectLogo(ctx, config)

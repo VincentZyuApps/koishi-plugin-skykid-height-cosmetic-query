@@ -32,6 +32,20 @@ function example(mode, preset) {
   }
 }
 
+// 同一份样本依次渲染两次，避免并发打开两张高分辨率页面。单主题直接保留原图。
+async function renderThemes(theme, renderOne) {
+  if (theme === 'light' || theme === 'dark') return renderOne(theme === 'dark')
+  const day = await Jimp.read(await renderOne(false))
+  const night = await Jimp.read(await renderOne(true))
+  if (day.width !== night.width || day.height !== night.height) {
+    throw Error(`日夜预览尺寸不一致，白天 ${day.width}×${day.height}，黑夜 ${night.width}×${night.height}`)
+  }
+  const pair = new Jimp({ width: day.width + night.width, height: day.height })
+  pair.blit({ src: day, x: 0, y: 0 })
+  pair.blit({ src: night, x: day.width, y: 0 })
+  return pair.getBuffer('image/png')
+}
+
 // 预览工具只访问绘图服务，不启动机器人，也不需要 QQ 或 Koishi 的配置文件。
 function createRenderer(args) {
   const config = Config({})
@@ -117,24 +131,28 @@ function createRenderer(args) {
       const reason = errors.get(base.pathname.replace(/\/$/, '') + '/img/logo.png')
       warnings.push((reason || '项目徽标不可用') + '，使用原始标题')
     }
-    const options = { ...data.materials, darkMode: Boolean(args.dark), fontPath }
+    const png = await renderThemes(args.theme, darkMode =>
+      renderLocal(kind, data.result, { ...data.materials, darkMode, fontPath }))
+    return { png, warnings }
+  }
+
+  async function renderLocal(kind, sample, options) {
     if (kind === 'pptr') {
       const { renderHeightPptr } = require('../../src/gen/gen_image_pptr')
       browser ??= await require('puppeteer-core').launch({
         executablePath: findBrowser(args.browser), headless: true,
         args: ['--disable-background-networking', '--disable-component-update', '--disable-sync'],
       })
-      const result = await renderHeightPptr(ctx, data.result, {
+      const result = await renderHeightPptr(ctx, sample, {
         ...options, width: config.pptrWidth, deviceScaleFactor: config.pptrDeviceScaleFactor,
         imageType: 'png', quality: config.pptrQuality, cardColorMode: 'fixed',
       })
-      return { png: Buffer.from(result, 'base64'), warnings }
+      return Buffer.from(result, 'base64')
     }
     const { renderHeightTakumi } = require('../../src/gen/gen_image_takumi')
-    const png = await renderHeightTakumi(data.result, { ...options, width: config.takumiWidth })
-    return { png, warnings }
+    return renderHeightTakumi(sample, { ...options, width: config.takumiWidth })
   }
   return { render, close: () => browser?.close(), fontPath, backend: config.imageApiBaseUrl }
 }
 
-module.exports = { createRenderer, example }
+module.exports = { createRenderer, example, renderThemes }
