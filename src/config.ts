@@ -314,6 +314,7 @@ export const Config: Schema<Config> = Schema.intersect([
   Schema.object({
     imageApiBaseUrl: Schema.string().role('link').default('https://cf-skykid-height-cosmetic-image.vincentzyu233.cn').description([
       '🌐 <b>外部出图 API 基础地址。</b>',
+      'Puppeteer、Takumi 和两种 QQ Markdown 会从该地址的 <code>/img/logo.png</code> 获取项目徽标。旧后端或图片不可用时保留原有标题。',
       '推荐线路：① 同机/局域网直连：<code>http://127.0.0.1:60704</code>（示例：<code>http://192.168.1.100:60704</code>）；② 公网 Cloudflare 默认线：<code>https://cf-skykid-height-cosmetic-image.vincentzyu233.cn</code>；③ 国内直连备用线：<code>https://skykid-height-cosmetic-image.vincentzyu233.cn</code>。',
     ].join('<br/>')),
     imageApiPath: Schema.string().default('/img/render').description('🖼️ 外部出图 API 图片路径，默认对接 Fastapi Pillow画图后端的 /img/render'),
@@ -361,7 +362,7 @@ export const Config: Schema<Config> = Schema.intersect([
       .role('radio')
       .default(QQ_MARKDOWN_IMAGE_STORAGE_MODE.SERVER)
       .description([
-        '🖼️ QQ Markdown 中本地图片、附加封面以及开启中转的 API 整图和单品图标的托管方式。',
+        '🖼️ QQ Markdown 中本地图片、附加封面以及开启中转的 API 整图、项目徽标和单品图标的托管方式。',
         '<i><code>【📦 assets】</code>生成公网图片 URL。只能新增，不能删除，文件名由 assets 服务决定，通常无法自定义。</i>',
         '<i><code>【🌐 server】</code>从 ctx.baseDir/cache/skykid-height-cosmetic-query 暴露临时图片，并按数量上限仅保留最新图片。</i>',
         '单独发送按钮不需要托管图片。',
@@ -372,7 +373,7 @@ export const Config: Schema<Config> = Schema.intersect([
       '仅图片 URL 生成模式为 server 时生效；留空则回退 ctx.server.config.selfUrl。',
     ].join('<br/>')),
     qqMarkdownImageMaxFiles: Schema.number().step(1).default(50).description([
-      '🧹 server 模式整图和封面合计数量上限，单品图标另行管理。',
+      '🧹 server 模式整图和封面合计数量上限。项目徽标和单品图标不占额度。',
       '缓存目录固定为 ctx.baseDir/cache/skykid-height-cosmetic-query；仅保留最新 N 张，填写 <= 0 表示不设置上限。',
     ].join('<br/>')),
     qqMarkdownHelpCommand: Schema.boolean().default(true).description([
@@ -382,7 +383,7 @@ export const Config: Schema<Config> = Schema.intersect([
     ].join('<br/>')),
     qqMarkdownEmbedApiImage: Schema.boolean().default(true).description('🌐 QQ 官方平台下，API 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
     qqMarkdownEmbedApiImageProxy: Schema.boolean().default(true).description([
-      '🌐 QQ Markdown 中，是否由 Koishi 中转 FastAPI 主整图（.api）和单品图标（.md-style / .md-table）。',
+      '🌐 QQ Markdown 中，是否由 Koishi 中转 FastAPI 主整图（.api）、项目徽标和单品图标（.md-style / .md-table）。',
       '默认开启。自建内网 API 请配置 assets 或 server 的公网地址。关闭后直接使用 API URL，请确保腾讯可以访问。',
       '六种附加封面各有独立开关。Markdown 中的附加封面与本地渲染图始终由 Koishi 托管，普通消息直接发送图片。',
     ].join('<br/>')),

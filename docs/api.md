@@ -87,7 +87,13 @@ curl -s -X POST "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/api/v1
 }
 ```
 
-### 🏠 4. 文档入口
+### 🌟 4. 项目徽标
+
+`GET /img/logo.png` 返回 192×192 透明 PNG，允许缓存 300 秒。插件按 `imageApiBaseUrl` 保留路径前缀，取图超时为 1.5 秒。缺图、格式错误或后端版本过旧时自动使用原有标题。
+
+QQ Markdown 可直连或沿用 `server`、`assets` 中转。使用 `server` 时，公网地址需允许访问 `/skykid-height-cosmetic-query/logo.png`。该固定路由不占用整图文件额度。使用 `assets` 时，徽标上传另等最多 1.5 秒，超时则沿用原有标题。单品图标的磁盘缓存开关不影响徽标。
+
+### 🏠 5. 文档入口
 
 ```
 GET /

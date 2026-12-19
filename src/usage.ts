@@ -173,7 +173,8 @@ export const usage = `
     <div style="${detailsBodyStyle}">
       <p style="margin: 4px 0;"><b>🤖 平台要求：</b>QQ Markdown 仅对 QQ 官方 Bot 平台生效，其他平台不会强行调用。</p>
       <p style="margin: 4px 0;"><b>🔘 按钮模式：</b>由 <code>qqMarkdownButtonMode</code> 控制。内联图片挂按钮（如 <code>append-api-image</code>）需要对应的内联图片开关打开；否则静默跳过。</p>
-      <p style="margin: 4px 0;"><b>🖼️ 图片中转（server / assets）：</b>QQ Markdown 附加封面和本地渲染图始终由 Koishi 托管。主整图与单品图标共用 qqMarkdownEmbedApiImageProxy 开关。开启中转时，需要配置为 <code>server</code>（自建临时静态服务）或 <code>assets</code> 服务生成公网访问地址。server 默认保留 50 张整图，单品缓存可关闭，默认 1440 分钟，0 永不过期。缓存目录为 <code>ctx.baseDir/cache/skykid-height-cosmetic-query</code>。</p>
+      <p style="margin: 4px 0;"><b>🖼️ 图片中转（server / assets）</b> QQ Markdown 附加封面和本地渲染图始终由 Koishi 托管。主整图、项目徽标和单品图标共用 qqMarkdownEmbedApiImageProxy 开关。开启中转时，需要配置 <code>server</code>（自建临时静态服务）或 <code>assets</code> 服务生成公网访问地址。server 默认保留 50 张整图，单品缓存可关闭，默认 1440 分钟，0 永不过期。缓存目录为 <code>ctx.baseDir/cache/skykid-height-cosmetic-query</code>。</p>
+      <p style="margin: 4px 0;">金色光崽取自出图后端的 <code>/img/logo.png</code>，插件在内存中保留 60 秒。获取失败时使用原有标题。徽标仅反映近期图片可达性。</p>
     </div>
   </details>
 

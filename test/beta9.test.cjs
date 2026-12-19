@@ -4,13 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
-const ts = require('typescript')
-require.extensions['.ts'] = (mod, file) => {
-  const compiled = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
-  })
-  mod._compile(compiled.outputText, file)
-}
+require('./register-ts.cjs')
 const { Config } = require('../src/config')
 const { createDryRunHeightResult } = require('../src/mock')
 const { decodeSkyOfflineUrl } = require('../src/services/offline/decoder')

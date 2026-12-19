@@ -2,6 +2,7 @@ import fs from 'fs'
 import type { Context } from 'koishi'
 import {} from 'koishi-plugin-puppeteer'
 import type { HeightResult } from '../types'
+import { logoDataUri } from '../utils/project_logo'
 import { formatDate, getHeightView } from './gen_text'
 
 /**
@@ -12,6 +13,7 @@ export async function renderHeightPptr(
   result: HeightResult,
   options: {
     width: number
+    logo?: Buffer
     deviceScaleFactor?: number
     imageType: 'png' | 'jpeg' | 'webp'
     cardColorMode?: 'solid' | 'fixed' | 'random'
@@ -43,7 +45,7 @@ export async function renderHeightPptr(
 /**
  * 🧱 把查询结果拼成 Puppeteer 截图用的完整 HTML。
  */
-function generateHtml(result: HeightResult, options: { width: number; cardColorMode?: 'solid' | 'fixed' | 'random'; fontPath?: string; darkMode?: boolean }): string {
+function generateHtml(result: HeightResult, options: Parameters<typeof renderHeightPptr>[2]): string {
   const view = getHeightView(result)
   const t = theme(Boolean(options.darkMode))
   const currentHeight = compactNumber(view.metrics.current_height, 5)
@@ -83,6 +85,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
 .header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}
 .brand{display:flex;align-items:center;gap:13px;min-width:0}
 .brand-badge{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:${t.badgeBg};border:1px solid ${t.badgeBorder};box-shadow:${t.badgeShadow};color:${t.badgeText};font-size:16px;font-weight:950}
+.brand-badge img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(32,62,93,.32))}
 .brand-copy{min-width:0}
 .title{font-size:32px;font-weight:700;color:${t.title};line-height:1.05;text-shadow:${t.titleShadow};letter-spacing:0}
 .subtitle{margin-top:6px;font-size:14px;font-weight:750;color:${t.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:${t.textHalo}}
@@ -146,7 +149,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
     ${result.dryRun ? '<div class="dry-banner">DRY RUN · 假数据测试模式，仅用于测试图片样式，不是真实查询结果</div>' : ''}
     <div class="header">
       <div class="brand">
-        <div class="brand-badge">SKY</div>
+        <div class="brand-badge">${options.logo ? `<img src="${logoDataUri(options.logo)}" alt="SKY">` : 'SKY'}</div>
         <div class="brand-copy">
           <div class="title">光崽身高装扮查询</div>
           <div class="subtitle">${escapeHtml(result.message)}</div>

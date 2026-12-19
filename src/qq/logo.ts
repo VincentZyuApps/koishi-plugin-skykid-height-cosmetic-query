@@ -1,0 +1,48 @@
+import type { Context } from 'koishi'
+import { QQ_MARKDOWN_IMAGE_STORAGE_MODE, type Config } from '../config'
+import { loadProjectLogo, type ProjectLogo } from '../utils/project_logo'
+import { uploadQQMarkdownImageViaAssets } from './assets'
+import { PROJECT_LOGO_ROUTE, resolveQQMarkdownImagePublicBaseUrl } from './server'
+
+// 只在当前 Logo 的内存缓存周期内复用上传结果。
+const uploads = new WeakMap<ProjectLogo, Promise<string>>()
+
+// assets 没有统一的取消接口。上传迟迟未返回时，让正文先发出。
+async function uploadLogo(ctx: Context, config: Config, logo: ProjectLogo): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<string>(resolve => {
+    timer = setTimeout(() => resolve(''), 1500)
+  })
+  try {
+    return await Promise.race([uploadQQMarkdownImageViaAssets(ctx, config, logo.buffer, 'png'), timeout])
+  } catch {
+    return ''
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function logoUrl(ctx: Context, config: Config, logo: ProjectLogo) {
+  if (!config.qqMarkdownEmbedApiImageProxy) return logo.url
+  if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
+    let upload = uploads.get(logo)
+    if (!upload) {
+      upload = uploadLogo(ctx, config, logo).then(url => {
+        if (!url) uploads.delete(logo)
+        return url
+      })
+      uploads.set(logo, upload)
+    }
+    return upload
+  }
+  const base = resolveQQMarkdownImagePublicBaseUrl(ctx, config)
+  return base && (ctx as any).server ? base + PROJECT_LOGO_ROUTE : ''
+}
+
+/** 仅用于两个原生 Markdown 标题。Puppeteer 和 Takumi 已经在图片内部绘制徽标。 */
+export async function markdownQueryTitle(ctx: Context, config: Config): Promise<string> {
+  const logo = await loadProjectLogo(ctx, config)
+  const url = logo ? await logoUrl(ctx, config, logo) : ''
+  const badge = /^https?:\/\/[^\s()<>]+$/i.test(url) ? `![光崽 #36px #36px](${url})` : '🌌'
+  return `# ${badge} 光崽身高装扮查询`
+}

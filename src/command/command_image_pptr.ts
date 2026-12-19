@@ -9,6 +9,7 @@ import { buildHeightKeyboard } from '../qq/keyboard'
 import { notifyQQButtonSkip } from '../qq/notify'
 import { isQQOfficialSession, resolveQQMarkdownImageUrl, sendQQMarkdownWithGuard } from '../qq/sender'
 import { resolveRuntimeFontPath } from '../utils/fonts'
+import { loadProjectLogo } from '../utils/project_logo'
 import { buildCommandAliases, buildCommandName, registerHeightCommand } from './common'
 
 /**
@@ -25,6 +26,7 @@ export function registerPptrCommand(ctx: Context, config: Config) {
     async (result, elapsed, commandOptions, session) => {
       const coverPromise = config.pptrShowApiCover ? renderFastapiCover(ctx, config, result) : Promise.resolve(null)
       const image = await renderHeightPptr(ctx, result, {
+        logo: (await loadProjectLogo(ctx, config))?.buffer,
         width: config.pptrWidth,
         deviceScaleFactor: config.pptrDeviceScaleFactor,
         imageType: config.pptrImageType,

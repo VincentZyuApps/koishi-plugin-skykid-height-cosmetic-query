@@ -368,9 +368,11 @@ flowchart TD
 
 后端开源，默认使用作者提供的公网 CF 线路。也可以将 `imageApiBaseUrl` 改为自建地址，例如 `http://127.0.0.1:60704`。升级时先更新并重启后端，已有插件配置中的显式值优先。
 
+从 beta.13 起，Puppeteer、Takumi 和两种 QQ Markdown 会从同一后端的 `/img/logo.png` 获取金色光崽。插件只在内存中保留 60 秒，不随包分发图片。旧后端、超时或图片异常时保留原样式。徽标只能说明近期可以取图，检查绘图服务请使用 `.api` 指令。Puppeteer 和 Takumi 将徽标画入图片，发送 QQ Markdown 时外层标题不会重复添加。
+
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
-| `imageApiBaseUrl` | `string` | `https://cf-skykid-height-cosmetic-image.vincentzyu233.cn` | 统一用于查名、单品图标与整图。支持路径前缀。 |
+| `imageApiBaseUrl` | `string` | `https://cf-skykid-height-cosmetic-image.vincentzyu233.cn` | 统一用于查名、项目徽标、单品图标与整图。支持路径前缀。 |
 | `imageApiPath` | `string` | `/img/render` | 外部出图 API 图片路径；默认对接 Fastapi Pillow画图后端的 `/img/render`。背景、logo、字体和版式建议在 Fastapi Pillow画图后端的 `config/config.yaml` 调整。 |
 | `imageApiTimeout` | `number` | `60` | 外部出图 API 请求超时时间，单位秒。 |
 | `imageApiWidth` | `number` | `1920` | 传给外部出图 API 的 `bg_x` 输出宽度。 |
@@ -390,7 +392,7 @@ flowchart TD
 | `qqMarkdownImageMaxFiles` | `number` | `50` | server 模式整图和封面合计上限。非正数不限制，不计单品图标。 |
 | `qqMarkdownHelpCommand` | `boolean` | `true` | 在 QQ 官方平台使用 Markdown 帮助。 |
 | `qqMarkdownEmbedApiImage` | `boolean` | `true` | QQ 官方平台下，API 出图是否改为 QQ Markdown 内联图片。 |
-| `qqMarkdownEmbedApiImageProxy` | `boolean` | `true` | 控制 QQ Markdown 主整图及单品图标中转。公网 API 可关闭直连，内网 API 请开启。附加封面和本地渲染图单独托管。 |
+| `qqMarkdownEmbedApiImageProxy` | `boolean` | `true` | 控制 QQ Markdown 主整图、项目徽标及单品图标中转。公网 API 可关闭直连，内网 API 请开启。附加封面和本地渲染图单独托管。 |
 | `qqMarkdownEmbedPptrImage` | `boolean` | `true` | QQ 官方平台下，Puppeteer 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMarkdownEmbedTakumiImage` | `boolean` | `true` | QQ 官方平台下，Takumi 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMdStyleShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）装扮文字左侧是否展示单品图标图片；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式（需要对应模式公网可访问，如frp或assets服务）。 |

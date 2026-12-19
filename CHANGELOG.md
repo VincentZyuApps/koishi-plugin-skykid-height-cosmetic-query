@@ -2,9 +2,15 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本：**`0.3.0-beta.10+20261218`**
+> 🏷️ 当前版本 **`0.3.0-beta.13+20261219`**
 
 ---
+
+## 0.3.0-beta.13+20261219 — 2026-12-19
+
+- Puppeteer、Takumi 和两种 QQ Markdown 标题接入后端 `/img/logo.png`。获取失败时沿用原有标题，查询照常发送。
+- 徽标请求按插件实例合并，内存缓存 60 秒。QQ Markdown 沿用原有直连与中转选项，`server` 使用固定路径，`assets` 复用本次上传。无需新增配置、依赖或随包图片。
+- 自建服务建议先升级 FastAPI，再构建并重启插件。
 
 ## 0.3.0-beta.10+20261218 — 2026-12-18
 

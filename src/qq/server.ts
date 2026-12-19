@@ -4,9 +4,11 @@ import path from 'path'
 import type { Context } from 'koishi'
 import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
+import { loadProjectLogo } from '../utils/project_logo'
 import { iconRequest, readIcon, IMAGE_CACHE_DIR_NAME } from './cache'
 const IMAGE_CACHE_ROUTE = '/skykid-height-cosmetic-query/cache'
 export const ICON_CACHE_ROUTE = '/skykid-height-cosmetic-query/icon'
+export const PROJECT_LOGO_ROUTE = '/skykid-height-cosmetic-query/logo.png'
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpeg', '.jpg', '.webp'])
 
 /**
@@ -42,6 +44,19 @@ export function registerQQMarkdownImageServerRoute(ctx: Context, config: Config)
   })
 
   if (!config.qqMarkdownEmbedApiImageProxy || config.qqMarkdownImageStorageMode !== 'server') return
+  // 单独的固定路由，不写时间戳文件，不占整图保留额度。
+  server.get(PROJECT_LOGO_ROUTE, async (koaCtx: any) => {
+    const logo = await loadProjectLogo(ctx, config)
+    if (!logo) {
+      koaCtx.set('Cache-Control', 'no-store')
+      koaCtx.status = 502
+      return
+    }
+    koaCtx.set('Cache-Control', 'public, max-age=60')
+    koaCtx.type = 'image/png'
+    koaCtx.body = logo.buffer
+  })
+
   server.get(`${ICON_CACHE_ROUTE}/:item/:id`, async (koaCtx: any) => {
     const request = iconRequest(config, koaCtx.params.item, koaCtx.params.id, koaCtx.query.size ?? 'minimal')
     if (!request) {

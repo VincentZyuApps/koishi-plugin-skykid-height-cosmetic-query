@@ -9,6 +9,7 @@ import { buildHeightKeyboard } from '../qq/keyboard'
 import { notifyQQButtonSkip } from '../qq/notify'
 import { isQQOfficialSession, resolveQQMarkdownImageUrl, sendQQMarkdownWithGuard } from '../qq/sender'
 import { resolveRuntimeFontPath } from '../utils/fonts'
+import { loadProjectLogo } from '../utils/project_logo'
 import { buildCommandAliases, buildCommandName, registerHeightCommand } from './common'
 
 /**
@@ -25,6 +26,7 @@ export function registerTakumiCommand(ctx: Context, config: Config) {
     async (result, elapsed, commandOptions, session) => {
       const coverPromise = config.takumiShowApiCover ? renderFastapiCover(ctx, config, result) : Promise.resolve(null)
       const image = await renderHeightTakumi(result, {
+        logo: (await loadProjectLogo(ctx, config))?.buffer,
         width: config.takumiWidth,
         darkMode: commandOptions.enableDarkMode ?? config.takumiDarkMode,
         fontPath: config.useCustomFont ? resolveRuntimeFontPath(ctx, config.takumiFontPath) : '',

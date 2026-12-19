@@ -3,6 +3,7 @@ import type { Config } from '../config'
 import type { HeightResult } from '../types'
 import { formatMarkdownCover, resolveMarkdownCover } from '../qq/cover'
 import { formatCosmeticIconMarkdown, resolveCosmeticIconUrl } from '../qq/icon'
+import { markdownQueryTitle } from '../qq/logo'
 import { formatDate, getHeightView } from './gen_text'
 
 /**
@@ -15,6 +16,7 @@ export async function generateQqMdStyle(
   feedbackNotice?: string,
 ): Promise<string> {
   const view = getHeightView(result)
+  const title = markdownQueryTitle(ctx, config)
   const coverMarkdown = config.qqMdStyleShowApiCover
     ? formatMarkdownCover(await resolveMarkdownCover(ctx, config, result))
     : ''
@@ -28,7 +30,7 @@ export async function generateQqMdStyle(
   }))
 
   return [
-    '# 🌌 光崽身高装扮查询',
+    await title,
     '',
     ...(coverMarkdown ? [coverMarkdown, ''] : []),
     ...(result.dryRun ? ['> 🧪 假数据测试模式，仅用于测试输出样式，不是真实查询结果。', ''] : []),

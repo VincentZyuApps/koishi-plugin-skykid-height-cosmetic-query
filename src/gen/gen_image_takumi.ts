@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'fs'
 import { Renderer } from '@takumi-rs/wasm/node'
-import { container, text } from '@takumi-rs/helpers'
+import { container, image, text } from '@takumi-rs/helpers'
 import type { HeightResult, RenderTheme } from '../types'
+import { logoDataUri } from '../utils/project_logo'
 import { formatDate, getHeightView } from './gen_text'
 
 const rendererCache = new Map<string, Renderer>()
@@ -23,7 +24,7 @@ function getRenderer(fontPath?: string): Renderer {
  */
 export async function renderHeightTakumi(
   result: HeightResult,
-  options: { width: number; darkMode: boolean; fontPath?: string },
+  options: { width: number; darkMode: boolean; fontPath?: string; logo?: Buffer },
 ): Promise<Buffer> {
   const view = getHeightView(result)
   const currentHeight = compactNumber(view.metrics.current_height, 5)
@@ -55,6 +56,10 @@ export async function renderHeightTakumi(
     + noteHeight
     + legacyRootGap * (childCount - 1)
   const t = theme(options.darkMode)
+  const heading = [
+    text('光崽身高装扮查询', { fontSize: options.logo && width < 540 ? 34 : 40, fontWeight: 340, color: t.primary }),
+    text(`${stripEmoji(result.message)} · ${formatDate(result.queriedAt)}`, { fontSize: 16, fontWeight: 360, color: t.muted }),
+  ]
 
   const root = container({
     style: {
@@ -92,13 +97,20 @@ export async function renderHeightTakumi(
           borderRadius: 14,
           padding: 20,
           display: 'flex',
-          flexDirection: 'column',
-          gap: 7,
+          flexDirection: options.logo ? 'row' : 'column',
+          alignItems: options.logo ? 'center' : 'stretch',
+          gap: options.logo ? 14 : 7,
         },
-        children: [
-          text('光崽身高装扮查询', { fontSize: 40, fontWeight: 340, color: t.primary }),
-          text(`${stripEmoji(result.message)} · ${formatDate(result.queriedAt)}`, { fontSize: 16, fontWeight: 360, color: t.muted }),
-        ],
+        children: options.logo ? [
+          container({
+            style: {
+              width: 60, height: 60, borderRadius: 30, backgroundColor: t.primary,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            },
+            children: [image({ src: logoDataUri(options.logo), width: 56, height: 56 })],
+          }),
+          container({ style: { display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }, children: heading }),
+        ] : heading,
       }),
       container({
         style: {
