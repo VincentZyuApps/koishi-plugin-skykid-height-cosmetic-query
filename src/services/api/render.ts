@@ -1,15 +1,15 @@
 import type { Context } from 'koishi'
-import type { Config } from '../config'
-import { logInfo } from '../utils/logger'
-import { retryAsync } from '../utils/retry'
-import type { HeightResult } from '../types'
-import { outfitSlots, normalizeOutfitId } from '../outfit'
-import { numberText } from './gen_text'
+import type { Config } from '../../config'
+import { logInfo } from '../../utils/logger'
+import { requestApi } from './client'
+import { buildImageApiUrl } from './urls'
+import type { HeightResult } from '../../types'
+import { outfitSlots, normalizeOutfitId } from '../../outfit'
+import { numberText } from '../../gen/gen_text'
 
 export interface RenderHeightApiOptions {
   baseUrl: string
   path: string
-  timeout: number
   width: number
   height: number
   showOutfitName: boolean
@@ -23,21 +23,17 @@ export async function renderHeightApi(
   ctx: Context,
   config: Config,
   result: HeightResult,
-  options: RenderHeightApiOptions,
+  options: RenderHeightApiOptions = buildHeightApiRenderOptions(config),
+  retries = 0,
 ): Promise<Buffer> {
   const url = buildHeightApiRenderUrl(result, options)
 
-  const timeout = Math.max(1000, clampInteger(options.timeout, 60, 1, 300) * 1000)
-  logInfo(ctx, config, `🌐 请求外部身高出图 API：${url.origin}${url.pathname}`, `🔗 API 出图 URL: ${url.toString()}`)
-  const image = await ctx.http.get<ArrayBuffer>(url.toString(), {
-    responseType: 'arraybuffer',
-    timeout,
-    headers: {
-      Accept: 'image/jpeg,image/*;q=0.9,*/*;q=0.8',
-    },
-  })
+  logInfo(ctx, config, `🌐 请求外部身高出图 API：${url.origin}${url.pathname}`)
+  const image = await requestApi(config, request => ctx.http.get<ArrayBuffer>(url.href, {
+    ...request, responseType: 'arraybuffer', headers: { Accept: 'image/jpeg' },
+  }), retries)
   const buffer = Buffer.from(image)
-  if (!buffer.length) throw new Error('外部出图 API 返回空图片')
+  if (buffer.length < 4 || buffer.readUInt16BE(0) !== 0xffd8) throw new Error('外部出图 API 未返回 JPEG 图片')
   return buffer
 }
 
@@ -48,7 +44,6 @@ export function buildHeightApiRenderOptions(config: Config): RenderHeightApiOpti
   return {
     baseUrl: config.imageApiBaseUrl,
     path: config.imageApiPath,
-    timeout: config.imageApiTimeout,
     width: config.imageApiWidth,
     height: config.imageApiHeight,
     showOutfitName: config.imageApiShowOutfitName,
@@ -65,12 +60,12 @@ export async function renderFastapiCover(
   result: HeightResult,
 ): Promise<Buffer | null> {
   try {
-    return await retryAsync(() => renderHeightApi(ctx, config, result, buildHeightApiRenderOptions(config)), 2)
+    return await renderHeightApi(ctx, config, result, buildHeightApiRenderOptions(config), 2)
   } catch (error) {
     logInfo(
       ctx,
       config,
-      `🖼️ FastAPI 封面获取失败（已重试 2 次），回退为不带封面的原始样式：${error instanceof Error ? error.message : String(error)}`,
+      `🖼️ FastAPI 封面获取失败，回退为不带封面的原始样式：${error instanceof Error ? error.message : String(error)}`,
     )
     return null
   }
@@ -102,16 +97,6 @@ export function buildHeightApiRenderUrl(result: HeightResult, options: RenderHei
 
   applyExtraQueryParams(params, options.extraQueryParams)
   return url
-}
-
-/**
- * 🔗 拼出外部出图 API 的完整 URL。
- */
-function buildImageApiUrl(baseUrl: string, path: string): URL {
-  const normalizedBaseUrl = String(baseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
-  const normalizedPath = String(path || '/img/render').trim()
-  if (/^https?:\/\//i.test(normalizedPath)) return new URL(normalizedPath)
-  return new URL(normalizedPath.replace(/^\/+/, ''), `${normalizedBaseUrl}/`)
 }
 
 /**

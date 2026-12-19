@@ -89,9 +89,11 @@ curl -s -X POST "https://cf-skykid-height-cosmetic-image.vincentzyu233.cn/api/v1
 
 ### 🌟 4. 项目徽标
 
-`GET /img/logo.png` 返回 192×192 透明 PNG，允许缓存 300 秒。插件按 `imageApiBaseUrl` 保留路径前缀，取图超时为 1.5 秒。缺图、格式错误或后端版本过旧时自动使用原有标题。
+`GET /img/logo.png` 返回 192×192 透明 PNG，允许缓存 300 秒。插件按 `imageApiBaseUrl` 保留路径前缀，本地出图时将徽标缓存 30 分钟。Puppeteer 和 Takumi 同时从单品接口读取 48×48 的 `medium` 缩略图，获取失败时保留文字。
 
-QQ Markdown 可直连或沿用 `server`、`assets` 中转。使用 `server` 时，公网地址需允许访问 `/skykid-height-cosmetic-query/logo.png`。该固定路由不占用整图文件额度。使用 `assets` 时，徽标上传另等最多 1.5 秒，超时则沿用原有标题。单品图标的磁盘缓存开关不影响徽标。
+QQ Markdown 中，FastAPI 主图、封面、徽标和图标默认用 `origin` 原始 URL。腾讯直接下载，Koishi 不预取，无法提前检测直连失败。局域网后端应选择 `server` 或 `assets`。本地渲染成品单独选择 `server`（默认）或 `assets`。使用 `server` 时，公网地址需允许访问 `/skykid-height-cosmetic-query/logo.png`。该固定路由不占用整图文件额度。使用 `assets` 时，徽标上传另等最多 1.5 秒，超时则沿用原有标题。单品图标的磁盘缓存开关不影响徽标。
+
+`imageApiTimeoutMs` 默认 9999 毫秒。Koishi 访问 FastAPI 时，每次查名、获取徽标、单品图标、主图和附加封面分别计时。封面和单品图标若快速失败可重试，最多两次，等待间隔也计入同一时限。耗尽后立即停止。开发者预览使用相同默认值。资源服务上传和腾讯拉取直链不属于此时限。
 
 ### 🏠 5. 文档入口
 

@@ -5,7 +5,7 @@ const { Jimp } = require('jimp')
 require('./register-ts.cjs')
 const { Config } = require('../src/config')
 const { createDryRunHeightResult } = require('../src/mock')
-const { loadProjectLogo } = require('../src/utils/project_logo')
+const { loadProjectLogo } = require('../src/services/api/logo')
 const { generateQqMdStyle } = require('../src/gen/gen_qq_md_style')
 const { generateQqMdTable } = require('../src/gen/gen_qq_md_table')
 const { renderHeightPptr } = require('../src/gen/gen_image_pptr')
@@ -30,7 +30,7 @@ test('合并并发，按实例和后端地址隔离，过期后不展示旧图',
   const ctx = { logger, http: { get: async (url, options) => {
     calls++
     assert.equal(url, opt.imageApiBaseUrl.replace(/\/+$/, '') + '/img/logo.png')
-    assert.equal(options.timeout, 1500)
+    assert.ok(options.timeout > 9900 && options.timeout <= 9999)
     return png
   } } }
   const [first, second] = await Promise.all([loadProjectLogo(ctx, opt), loadProjectLogo(ctx, opt)])
@@ -42,7 +42,7 @@ test('合并并发，按实例和后端地址隔离，过期后不展示旧图',
   opt.imageApiBaseUrl = 'https://other.example.org/'
   assert.equal((await loadProjectLogo(ctx, opt)).url, 'https://other.example.org/img/logo.png')
   assert.equal(calls, 3)
-  const later = Date.now() + 61_000
+  const later = Date.now() + 31 * 60_000
   t.mock.method(Date, 'now', () => later)
   ctx.http.get = async () => { calls++; throw Error('timeout') }
   assert.equal(await loadProjectLogo(ctx, opt), undefined)
@@ -51,7 +51,7 @@ test('合并并发，按实例和后端地址隔离，过期后不展示旧图',
 
 test('直连标题保留路径前缀，关闭单品和封面时也只出现一次', async () => {
   const ctx = { logger, http: { get: () => png } }
-  const opt = { ...config, qqMarkdownEmbedApiImageProxy: false }
+  const opt = { ...config, qqMarkdownApiImageStorageMode: 'origin' }
   for (const render of [generateQqMdStyle, generateQqMdTable]) {
     const md = await render(ctx, opt, mock)
     assert.equal(md.split('\n')[0], badge(base + '/img/logo.png'))
@@ -63,9 +63,9 @@ test('直连标题保留路径前缀，关闭单品和封面时也只出现一�
 test('旧版、超时、错误页、损坏或尺寸不符的 PNG 均保留原有 Markdown 标题', async () => {
   const tiny = await new Jimp({ width: 24, height: 24 }).getBuffer('image/png')
   for (const bytes of [null, Buffer.from('<html>'), tiny, (await png).subarray(0, 50)]) {
-    const ctx = { logger, http: { get: async () => { if (!bytes) throw Error('404'); return bytes } } }
+    const ctx = { logger, server: { config: { selfUrl: 'https://cdn.example.org' } }, http: { get: async () => { if (!bytes) throw Error('404'); return bytes } } }
     for (const render of [generateQqMdStyle, generateQqMdTable]) {
-      const md = await render(ctx, { ...config, qqMarkdownEmbedApiImageProxy: false }, mock)
+      const md = await render(ctx, { ...config, qqMarkdownApiImageStorageMode: 'server' }, mock)
       assert.equal(md.split('\n')[0], original)
       assert.match(md, /紧身棉裤/)
     }
@@ -77,8 +77,8 @@ test('server 的固定 URL 不落盘，关闭中转时不注册，后端不可�
   const ctx = { logger, http: { get: () => png }, server: {
     get: (path, handle) => { routes[path] = handle }, config: { selfUrl: 'https://public.example.org/' },
   } }
-  const opt = { ...config, qqMarkdownImageStorageMode: 'server' }
-  registerQQMarkdownImageServerRoute(ctx, { ...opt, qqMarkdownEmbedApiImageProxy: false })
+  const opt = { ...config, qqMarkdownApiImageStorageMode: 'server' }
+  registerQQMarkdownImageServerRoute(ctx, { ...opt, qqMarkdownApiImageStorageMode: 'origin' })
   assert.equal(routes[PROJECT_LOGO_ROUTE], undefined)
   registerQQMarkdownImageServerRoute(ctx, opt)
   assert.equal(await markdownQueryTitle(ctx, opt), badge('https://public.example.org' + PROJECT_LOGO_ROUTE))
@@ -96,7 +96,7 @@ test('server 的固定 URL 不落盘，关闭中转时不注册，后端不可�
 })
 
 test('assets 只上传一次，上传失败和服务缺失时使用原始标题', async () => {
-  const opt = { ...config, qqMarkdownImageStorageMode: 'assets' }
+  const opt = { ...config, qqMarkdownApiImageStorageMode: 'assets' }
   const ctx = { logger, http: { get: () => png } }
   assert.equal(await markdownQueryTitle(ctx, opt), original)
   let calls = 0
@@ -113,7 +113,7 @@ test('assets 只上传一次，上传失败和服务缺失时使用原始标题'
 })
 
 test('assets 上传卡住时保留文字标题，下次请求允许重试', { timeout: 5000 }, async () => {
-  const opt = { ...config, qqMarkdownImageStorageMode: 'assets' }
+  const opt = { ...config, qqMarkdownApiImageStorageMode: 'assets' }
   const ctx = { logger, http: { get: () => png }, assets: { upload: () => new Promise(() => {}) } }
   assert.equal(await markdownQueryTitle(ctx, opt), original)
   const url = 'https://cdn.example.org/recovered.png'

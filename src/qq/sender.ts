@@ -1,14 +1,10 @@
 import type { Context, Session } from 'koishi'
-import { QQ_MARKDOWN_IMAGE_STORAGE_MODE, type Config } from '../config'
+import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
-import { uploadQQMarkdownImageViaAssets } from './assets'
 import { hasStandaloneQQButtonMode, normalizeQQButtonModes } from './button'
 import { buildHeightKeyboard, QQ_MARKDOWN_BUTTON_ONLY_CONTENT } from './keyboard'
 import { sendQQMarkdown } from './markdown'
 import { notifyQQButtonSkip, notifyQQMarkdownSkip } from './notify'
-import { storeQQMarkdownImage } from './server'
-
-export type QQMarkdownImageType = 'png' | 'jpeg' | 'jpg' | 'webp'
 
 /**
  * 🧭 判断当前会话是否来自支持 QQ Markdown 的官方平台（结合 config.qqMarkdownPlatforms 判定）。
@@ -51,8 +47,10 @@ export async function sendQQMarkdownWithGuard(
 ) {
   try {
     await sendQQMarkdown(session, markdown, keyboard, true)
+    return true
   } catch (error) {
     logInfo(ctx, config, `发送 QQ Markdown 失败 ${mode}: ${error instanceof Error ? error.message : String(error)}`)
+    return false
   }
 }
 
@@ -68,19 +66,4 @@ export async function ensureQQMarkdownPlatform(ctx: Context, session: Session, c
   const allowedDesc = allowedNames.length > 0 ? allowedNames.join('、') : 'qq'
   await notifyQQMarkdownSkip(ctx, session, config, `${feature}仅支持 ${allowedDesc} 平台。`)
   return false
-}
-
-/**
- * 🖼️ 把本地图片转换成 QQ Markdown 可访问的公网图片 URL。
- */
-export async function resolveQQMarkdownImageUrl(
-  ctx: Context,
-  config: Config,
-  image: Buffer | string,
-  imageType: QQMarkdownImageType,
-) {
-  if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
-    return uploadQQMarkdownImageViaAssets(ctx, config, image, imageType)
-  }
-  return storeQQMarkdownImage(ctx, config, image, imageType)
 }

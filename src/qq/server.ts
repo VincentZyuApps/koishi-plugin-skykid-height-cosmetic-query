@@ -4,8 +4,10 @@ import path from 'path'
 import type { Context } from 'koishi'
 import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
-import { loadProjectLogo } from '../utils/project_logo'
-import { iconRequest, readIcon, IMAGE_CACHE_DIR_NAME } from './cache'
+import { loadProjectLogo } from '../services/api/logo'
+import { iconRequest } from '../services/api/icon'
+import { readIcon, IMAGE_CACHE_DIR_NAME } from './cache'
+
 const IMAGE_CACHE_ROUTE = '/skykid-height-cosmetic-query/cache'
 export const ICON_CACHE_ROUTE = '/skykid-height-cosmetic-query/icon'
 export const PROJECT_LOGO_ROUTE = '/skykid-height-cosmetic-query/logo.png'
@@ -25,7 +27,7 @@ export function applyQQServices(ctx: Context, config: Config) {
  */
 export function registerQQMarkdownImageServerRoute(ctx: Context, config: Config) {
   const server = (ctx as any).server
-  if (!server) return
+  if (!server || (config.qqMarkdownApiImageStorageMode !== 'server' && config.qqMarkdownLocalImageStorageMode !== 'server')) return
   server.get(`${IMAGE_CACHE_ROUTE}/:name`, async (koaCtx: any) => {
     const filename = path.basename(String(koaCtx.params.name || ''))
     if (!IMAGE_EXTENSIONS.has(path.extname(filename).toLowerCase())) {
@@ -43,7 +45,7 @@ export function registerQQMarkdownImageServerRoute(ctx: Context, config: Config)
     koaCtx.body = createReadStream(filePath)
   })
 
-  if (!config.qqMarkdownEmbedApiImageProxy || config.qqMarkdownImageStorageMode !== 'server') return
+  if (config.qqMarkdownApiImageStorageMode !== 'server') return
   // 单独的固定路由，不写时间戳文件，不占整图保留额度。
   server.get(PROJECT_LOGO_ROUTE, async (koaCtx: any) => {
     const logo = await loadProjectLogo(ctx, config)

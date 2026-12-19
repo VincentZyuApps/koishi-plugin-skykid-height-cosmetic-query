@@ -1,7 +1,7 @@
 {
   "name": "koishi-plugin-skykid-height-cosmetic-query",
   "description": "🌌 光遇国服身高与装扮查询，支持离线扫码链接/二维码本地解析；原好友码 sky.cesgao.cn API 已失效 📏",
-  "version": "0.3.0-beta.14+20261219",
+  "version": "0.3.0-beta.15+20261219",
   "scripts": {
     "preview:generate-preview-images": "node scripts/preview.cjs generate",
     "preview:replace-preview-images": "node scripts/preview.cjs replace"

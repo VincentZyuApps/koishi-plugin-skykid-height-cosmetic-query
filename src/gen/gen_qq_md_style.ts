@@ -17,9 +17,9 @@ export async function generateQqMdStyle(
 ): Promise<string> {
   const view = getHeightView(result)
   const title = markdownQueryTitle(ctx, config)
-  const coverMarkdown = config.qqMdStyleShowApiCover
-    ? formatMarkdownCover(await resolveMarkdownCover(ctx, config, result))
-    : ''
+  const cover = config.qqMdStyleShowApiCover
+    ? resolveMarkdownCover(ctx, config, result)
+    : null
 
   const outfitLines = await Promise.all(view.outfits.map(async ({ slot, label, id, value }) => {
     const iconUrl = config.qqMdStyleShowCosmeticIcon && id
@@ -29,6 +29,7 @@ export async function generateQqMdStyle(
     return `- ${iconPrefix}**${escapeMarkdown(label)}**：${escapeMarkdown(value)}`
   }))
 
+  const coverMarkdown = formatMarkdownCover(await cover)
   return [
     await title,
     '',

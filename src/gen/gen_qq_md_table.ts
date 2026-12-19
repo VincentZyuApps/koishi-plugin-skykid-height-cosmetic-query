@@ -18,9 +18,9 @@ export async function generateQqMdTable(
   const view = getHeightView(result)
   const title = markdownQueryTitle(ctx, config)
   const basicRows = [...view.identityRows, ...view.heightRows]
-  const coverMarkdown = config.qqMdTableShowApiCover
-    ? formatMarkdownCover(await resolveMarkdownCover(ctx, config, result))
-    : ''
+  const cover = config.qqMdTableShowApiCover
+    ? resolveMarkdownCover(ctx, config, result)
+    : null
 
   const outfitTableRows = await Promise.all(view.outfits.map(async ({ slot, label, id, value }) => {
     const iconUrl = config.qqMdTableShowCosmeticIcon && id
@@ -30,6 +30,7 @@ export async function generateQqMdTable(
     return `| ${escapeTableCell(label)} | ${iconPrefix}${escapeTableCell(value)} |`
   }))
 
+  const coverMarkdown = formatMarkdownCover(await cover)
   return [
     await title,
     '',

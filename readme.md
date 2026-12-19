@@ -22,10 +22,11 @@
 
 🌌 查询国服光遇的玩家身高信息捏。当前推荐使用 **离线扫码链接解析**（`https://sky.thatg.co/o=...`）；原 **好友码联网查询**（基于 `sky.cesgao.cn`）因上游 API 已 G 暂不可用。
 
-> ⚠️ **好友码联网查询 API 已失效（G 了）**：原 `sky.cesgao.cn` 好友码查询接口已不可用，依赖 `src/services/api` 的传统好友码模式暂时无法使用。作者后续考虑将该部分源代码标记为弃用、直接移除，或自建类似效果的 API 替代。请优先使用下方的离线扫码链接 / 二维码图片本地解析。
+> ⚠️ **好友码联网查询 API 已失效（G 了）**：原 `sky.cesgao.cn` 好友码查询接口已不可用，依赖 `src/services/friend-code` 的传统好友码模式暂时无法使用。作者后续考虑将该部分源代码标记为弃用、直接移除，或自建类似效果的 API 替代。请优先使用下方的离线扫码链接 / 二维码图片本地解析。
 
-- `【好友码】`：光遇一次性好友码，例如 `ABCD-EFGH-IJKL`。也支持不带横杠的 12 位好友码（默认 `action=delete` 会消费好友码）。⚠️ 上游 `sky.cesgao.cn` API 已 G，该模式暂不可用，后续可能弃用/移除 `src/services/api` 或改为自建类似 API。
+- `【二维码截图】`：发送游戏内「线下活动外观」二维码截图，机器人会自动识别。
 - `【扫码链接】`：以 `https://sky.thatg.co/o=` 开头的完整链接。本地零外部依赖极速解码，**不消耗好友码**，安全快捷。
+- `【好友码】`：旧格式示例为 `1A2B-3C4D-5E6F` 或 `1A2B3C4D5E6F`。原好友码查询 API 已失效，请改用二维码截图或扫码链接。
 
 ## 扫码数据和图片
 
@@ -34,11 +35,15 @@
 | 输出 | 图片处理 |
 | --- | --- |
 | `.text`、`.forward` | 封面在文字前，转发时放到首节点。普通消息直接发送图片。 |
-| `.pptr`、`.takumi` | 本地渲染文字卡片。普通消息先发可选封面，再发本地图。QQ Markdown 的两张图由 Koishi 托管。 |
+| `.pptr`、`.takumi` | Koishi 直连后端获取 Logo 和装扮图标，本地合成。普通消息先发可选封面，再发本地图。QQ Markdown 分别按来源托管。 |
 | `.api` | FastAPI 主整图。QQ Markdown 可使用公网直链。 |
-| `.md-style`、`.md-table` | 可附加由 Koishi 托管的封面，单品图标可中转或直连。 |
+| `.md-style`、`.md-table` | 可附加封面，标题 Logo 和每件装扮的图标共用 FastAPI 图片托管方式。 |
 
-默认中转方式为 `server`，请配置公网 `selfUrl` 或选择 `assets` 服务。未能托管时会省略附加封面或图标，图片指令回退普通图片。单品图标缓存按后端、版本、部位、数字 ID 和尺寸区分。调整中文名不会改变缓存键。
+**QQ Markdown 按图片来源配置。** 使用默认的公网 FastAPI 时，保持 `origin` 即可。腾讯直接拉取原图，整图链接包含身高数值和装扮 ID。使用局域网后端时，请将 `qqMarkdownApiImageStorageMode` 改为 `server` 并配置公网 `selfUrl`，或选择能返回公网地址的 `assets` 服务。
+
+本地成品图默认用 `server`，按数量自动清理。选择 `assets` 时插件仅上传，由资源服务管理文件。托管失败时图片指令回退普通消息，附加封面或图标可单独省略。普通消息和本地出图所用的素材不受这两项设置影响。
+
+**从 beta.14 或更早版本升级** 请重新选择上述托管方式，并按毫秒填写出图超时。旧配置不会自动换算或迁移。
 
 ## 📌 指令
 
@@ -47,16 +52,16 @@
 ```text
 测身高
 测身高.帮助
-测身高.pptr 【好友码 / 扫码链接】
-测身高.text 【好友码 / 扫码链接】
-测身高.forward 【好友码 / 扫码链接】
-测身高.takumi 【好友码 / 扫码链接】
-测身高.api 【好友码 / 扫码链接】
-测身高.md-style 【好友码 / 扫码链接】
-测身高.md-table 【好友码 / 扫码链接】
+测身高.pptr 【二维码截图 / 扫码链接】
+测身高.text 【二维码截图 / 扫码链接】
+测身高.forward 【二维码截图 / 扫码链接】
+测身高.takumi 【二维码截图 / 扫码链接】
+测身高.api 【二维码截图 / 扫码链接】
+测身高.md-style 【二维码截图 / 扫码链接】
+测身高.md-table 【二维码截图 / 扫码链接】
 
-查询光崽身高装扮.pptr 【好友码 / 扫码链接】
-查询光崽身高.pptr 【好友码 / 扫码链接】
+查询光崽身高装扮.pptr 【二维码截图 / 扫码链接】
+查询光崽身高.pptr 【二维码截图 / 扫码链接】
 ```
 
 ## 🧪 测试模式
@@ -78,10 +83,10 @@
 Puppeteer 和 Takumi 出图命令支持 `-d` / `--dark` / `--darkmode`。可选值：`true` / `false` / `on` / `off` / `dark` / `light` / `深色` / `浅色`。
 
 ```text
-查询光崽身高装扮.pptr 【好友码】 -d true
-查询光崽身高装扮.pptr 【好友码】 --dark on
-查询光崽身高装扮.takumi 【好友码】 --dark dark
-查询光崽身高装扮.takumi 【好友码】 --darkmode 深色
+查询光崽身高装扮.pptr 【扫码链接】 -d true
+查询光崽身高装扮.pptr 【扫码链接】 --dark on
+查询光崽身高装扮.takumi 【扫码链接】 --dark dark
+查询光崽身高装扮.takumi 【扫码链接】 --darkmode 深色
 ```
 
 ## 🛠️ 调试参数
@@ -166,7 +171,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### 🖼️ Puppeteer 浏览器截图出图 (`.pptr`)
 
-> 💡 **指令调用**：`测身高.pptr [好友码/扫码链接]`（别名：`查询光崽身高装扮.pptr` 等）  
+> 💡 **指令调用**：`测身高.pptr [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.pptr` 等）<br>
 > 📌 **方式解析**：调用无头浏览器渲染 HTML/CSS 卡片后截图生成图片，排版精美细腻，支持深浅色模式与自定义字体。
 
 ↓ 实际效果预览：
@@ -177,7 +182,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### 🌐 外部 Pillow 后端出图 (`.api`)
 
-> 💡 **指令调用**：`测身高.api [好友码/扫码链接]`（别名：`查询光崽身高装扮.api` 等）  
+> 💡 **指令调用**：`测身高.api [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.api` 等）<br>
 > 📌 **方式解析**：调用本地或远程 Fastapi Pillow 绘图后端接口极速合成高清游戏卡片，内置周年庆全套饰品双层内框排版。
 
 ↓ 实际效果预览：
@@ -188,7 +193,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### 📨 OneBot 合并转发消息 (`.forward`)
 
-> 💡 **指令调用**：`测身高.forward [好友码/扫码链接]`（别名：`查询光崽身高装扮.forward` 等）  
+> 💡 **指令调用**：`测身高.forward [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.forward` 等）<br>
 > 📌 **方式解析**：以聊天记录合并转发节点形式发送，不刷屏，支持 OneBot、Red 等协议平台。
 
 ↓ 实际效果预览：
@@ -199,7 +204,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### ⚡ Takumi wasm 极速出图 (`.takumi`)
 
-> 💡 **指令调用**：`测身高.takumi [好友码/扫码链接]`（别名：`查询光崽身高装扮.takumi` 等）  
+> 💡 **指令调用**：`测身高.takumi [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.takumi` 等）<br>
 > 📌 **方式解析**：基于 `@takumi-rs/wasm` 本地编译级快速渲染卡片图片，毫秒级响应，开销极低。
 
 ↓ 实际效果预览：
@@ -210,7 +215,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### 📝 纯文本直接输出 (`.text`)
 
-> 💡 **指令调用**：`测身高.text [好友码/扫码链接]`（别名：`查询光崽身高装扮.text` 等）  
+> 💡 **指令调用**：`测身高.text [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.text` 等）<br>
 > 📌 **方式解析**：直接拼接纯文本与 Emoji 符号，轻量极速，适合无图形环境或弱网环境。
 
 ↓ 实际效果预览：
@@ -221,7 +226,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### 💫 QQ 官方 Markdown 格式风格 (`.md-style`)
 
-> 💡 **指令调用**：`测身高.md-style [好友码/扫码链接]`（别名：`查询光崽身高装扮.md-style` 等）  
+> 💡 **指令调用**：`测身高.md-style [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.md-style` 等）<br>
 > 📌 **方式解析**：QQ 官方 Bot 原生 Markdown 格式流输出，装扮文字左侧支持嵌入 10×10 ~ 192×192 单品微标小图与底部交互按钮。
 
 ↓ 实际效果预览：
@@ -232,7 +237,7 @@ yarn preview:generate-preview-images --mode live --renderer pptr --preset 2 --da
 
 #### 📊 QQ 官方 Markdown 表格模式 (`.md-table`)
 
-> 💡 **指令调用**：`测身高.md-table [好友码/扫码链接]`（别名：`查询光崽身高装扮.md-table` 等）  
+> 💡 **指令调用**：`测身高.md-table [二维码截图/扫码链接]`（别名：`查询光崽身高装扮.md-table` 等）<br>
 > 📌 **方式解析**：QQ 官方 Bot 原生 Markdown 表格输出，部位与装扮图文合并单元格排版，整齐规范，移动端自适应良好。
 
 ↓ 实际效果预览：
@@ -261,15 +266,16 @@ flowchart TD
     E2 --> J
     E3 --> J
     J -- 包含图片 --> K["下载图片 ➔ 纯 JS (jimp + jsqr) 扫码提取 URL"]
-    J -- 纯文本 --> L["正则提取 6位好友码 或 sky.thatg.co 链接"]
+    J -- 纯文本 --> L{"是否为 sky.thatg.co 离线扫码链接?"}
     K -- 成功解析到离线链接 --> M["进入离线数据解码与出图渲染管线"]
-    L -- 命中合法规则 --> M
+    L -- 是 --> M
+    L -- 否 --> O["旧版 12 位好友码查询（原 API 已失效）"]
     K -- 未能识别出二维码 --> N["提示: ❌ 未能在图片中识别到有效二维码"]
 ```
 
 - 📷 **扫码图片支持**：直接发送游戏内保存的二维码名片截图，纯前端算法解码，无需手动提取长链接。
-- 💬 **上下文引用**：长按回复他人发送的二维码名片或好友码消息，直接回复 `测身高`，自动抓取并解析。
-- ⏳ **交互式会话**：仅发送指令名（如 `测身高`）时自动开启等待会话（默认 30 秒），发送 `取消` / `0` 等关键词可随时终止。
+- 💬 **上下文引用**：引用二维码截图或扫码链接，回复 `测身高.text` 即可解析。
+- ⏳ **交互式会话**：只发送 `测身高.text` 等查询指令，按提示发送二维码截图或扫码链接。默认等待 30 秒，发送 `取消` 或 `0` 即可退出。
 
 ---
 
@@ -277,7 +283,7 @@ flowchart TD
 
 ### 🌐 后端设置
 
-> ⚠️ 原 `sky.cesgao.cn` 好友码查询 API 已失效（G 了），下列与旧好友码接口相关的配置暂时无法提供查询服务；作者后续考虑将 `src/services/api` 相关源码标记为弃用、直接移除，或自建类似效果的 API 替代。离线扫码链接 / 二维码解析不受影响。
+> ⚠️ 原 `sky.cesgao.cn` 好友码查询 API 已失效（G 了），下列与旧好友码接口相关的配置暂时无法提供查询服务；作者后续考虑将 `src/services/friend-code` 相关源码标记为弃用、直接移除，或自建类似效果的 API 替代。离线扫码链接 / 二维码解析不受影响。
 
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
@@ -313,7 +319,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `enableTextCommand` | `boolean` | `true` | 注册纯文本查询指令。 |
 | `textCommandSuffix` | `string` | `text` | 纯文本指令后缀。 |
-| `textShowApiCover` | `boolean` | `true` | 纯文本回复是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始纯文本样式。 |
+| `textShowApiCover` | `boolean` | `true` | 纯文本回复是否附加 FastAPI 封面图；Koishi 获取失败时保留纯文本。 |
 
 #### 📨 合并转发指令设置
 
@@ -321,7 +327,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | `enableForwardCommand` | `boolean` | `true` | 注册合并转发查询指令。 |
 | `forwardCommandSuffix` | `string` | `forward` | 合并转发指令后缀。 |
-| `forwardShowApiCover` | `boolean` | `true` | 合并转发是否在首节点附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `forwardShowApiCover` | `boolean` | `true` | 合并转发是否在首节点附加 FastAPI 封面图；Koishi 获取失败时省略封面。 |
 | `forwardPlatforms` | `Array<ForwardPlatformConfig>` | `onebot(否), red(否), discord(否)` | 允许合并转发的平台与引用策略列表表格；配置平台名称、是否quote触发指令的消息以及是否启用。 |
 
 #### 🖼️ 本地开源渲染出图设置
@@ -380,7 +386,7 @@ flowchart TD
 | `pptrQuality` | `number` | `90` | Puppeteer 图片质量；`png` 无效。 |
 | `pptrFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Puppeteer 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`，留空则使用系统默认字体。 |
 | `pptrShowRenderInfo` | `boolean` | `true` | Puppeteer 回复中是否显示渲染耗时。 |
-| `pptrShowApiCover` | `boolean` | `true` | Puppeteer 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `pptrShowApiCover` | `boolean` | `true` | Puppeteer 出图是否附加 FastAPI 封面；Koishi 获取失败时省略封面。 |
 
 ### ⚡ Takumi wasm 出图设置
 
@@ -390,23 +396,25 @@ flowchart TD
 | `takumiDarkMode` | `boolean` | `false` | Takumi 默认是否使用深色模式。 |
 | `takumiFontPath` | `string` | `process.cwd()/data/fonts/LXGWWenKaiMono-Regular.ttf` | Takumi 字体路径；运行时会映射到 `ctx.baseDir/data/fonts/LXGWWenKaiMono-Regular.ttf`。 |
 | `takumiShowRenderInfo` | `boolean` | `true` | Takumi 回复中是否显示渲染耗时。 |
-| `takumiShowApiCover` | `boolean` | `true` | Takumi 出图是否附加 FastAPI 封面；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `takumiShowApiCover` | `boolean` | `true` | Takumi 出图是否附加 FastAPI 封面；Koishi 获取失败时省略封面。 |
 
 ### 🌐 API 出图设置
 
 后端开源，默认使用作者提供的公网 CF 线路。也可以将 `imageApiBaseUrl` 改为自建地址，例如 `http://127.0.0.1:60704`。升级时先更新并重启后端，已有插件配置中的显式值优先。
 
-从 beta.13 起，Puppeteer、Takumi 和两种 QQ Markdown 会从同一后端的 `/img/logo.png` 获取金色光崽。插件只在内存中保留 60 秒，不随包分发图片。旧后端、超时或图片异常时保留原样式。徽标只能说明近期可以取图，检查绘图服务请使用 `.api` 指令。Puppeteer 和 Takumi 将徽标画入图片，发送 QQ Markdown 时外层标题不会重复添加。
+FastAPI 从 beta.15 起在主图和附加封面中直接绘制项目徽标，文字和转发模式沿用封面内的徽标，关闭封面可保持纯文字。Puppeteer 和 Takumi 从 `/img/logo.png`、`/img/cosmetic/{slot}/{id}?size=medium` 并行读取素材，缺图保留文字。插件在内存中缓存徽标 30 分钟、本地渲染图标 5 分钟，不随包分发图片。
+
+查名、徽标、每个图标、整图和封面分别计时。封面和图标遇到临时故障最多重试 2 次，首次请求、重试和间隔共用单次资源的预算。耗尽预算立即停止。开发者预览使用同一默认值。该设置不控制腾讯直连、资源上传和本地绘图耗时。
 
 | 配置名 | 类型 | 默认值 | 备注 |
 | --- | --- | --- | --- |
 | `imageApiBaseUrl` | `string` | `https://cf-skykid-height-cosmetic-image.vincentzyu233.cn` | 统一用于查名、项目徽标、单品图标与整图。支持路径前缀。 |
 | `imageApiPath` | `string` | `/img/render` | 外部出图 API 图片路径；默认对接 Fastapi Pillow画图后端的 `/img/render`。背景、logo、字体和版式建议在 Fastapi Pillow画图后端的 `config/config.yaml` 调整。 |
-| `imageApiTimeout` | `number` | `60` | 外部出图 API 请求超时时间，单位秒。 |
+| `imageApiTimeoutMs` | `number` | `9999` | 每个 FastAPI 资源的总等待时间，单位毫秒，包含重试及间隔。 |
 | `imageApiWidth` | `number` | `1920` | 传给外部出图 API 的 `bg_x` 输出宽度。 |
 | `imageApiHeight` | `number` | `1080` | 传给外部出图 API 的 `bg_y` 输出高度。 |
 | `imageApiShowOutfitName` | `boolean` | `true` | 是否显示具体装扮名称，对应 `body-txt_name` / `hair-txt_name` 等参数。 |
-| `imageApiExtraQueryParams` | `string` | 空字符串 | 追加给外部出图 API 的 URL 查询参数，例如 `gm=20&title_txt=光崽档案`；同名 query 会覆盖插件自动生成的 query。完整填写手册见 Fastapi Pillow画图后端的 `/koishi-query-doc`。 |
+| `imageApiExtraQueryParams` | `string` | 空字符串 | 追加或覆盖 FastAPI 出图参数，例如 `gm=20&title_txt=光崽档案`。从后端 beta.15 起，填写 `show_project_logo=false` 可隐藏整图及附加封面的标题徽标。详见 `/koishi-query-doc`。 |
 | `imageApiShowRenderInfo` | `boolean` | `true` | API 出图回复中是否显示查询和出图总耗时。 |
 
 ### 💬 QQ 官方 Bot Markdown 适配设置
@@ -415,18 +423,18 @@ flowchart TD
 | --- | --- | --- | --- |
 | `qqMarkdownButtonMode` | `string[]` | append 除 standalone 外全部勾选 | QQ Markdown 按钮发送行为；包含 `standalone` / `append-api-image` / `append-md-style` / `append-md-table` / `append-pptr-image` / `append-takumi-image`（按指令字典序排列）。 |
 | `qqMarkdownKeyboardJson` | `string` | 四行八键 | 默认键盘跟随已启用指令及其后缀，支持自定义 JSON。 |
-| `qqMarkdownImageStorageMode` | `"assets" \| "server"` | `server` | 选择 QQ Markdown 本地图、附加封面及中转图片的托管方式。 |
+| `qqMarkdownApiImageStorageMode` | `origin` / `server` / `assets` | `origin` | FastAPI 主整图、附加封面、Markdown Logo 和单品图标。 |
+| `qqMarkdownLocalImageStorageMode` | `server` / `assets` | `server` | Puppeteer、Takumi 本地成品图。 |
 | `qqMarkdownImageSelfUrl` | `string` | 空字符串 | server 模式公网 URL 覆盖值；留空则回退 `ctx.server.config.selfUrl`。 |
 | `qqMarkdownImageMaxFiles` | `number` | `50` | server 模式整图和封面合计上限。非正数不限制，不计单品图标。 |
 | `qqMarkdownHelpCommand` | `boolean` | `true` | 在 QQ 官方平台使用 Markdown 帮助。 |
 | `qqMarkdownEmbedApiImage` | `boolean` | `true` | QQ 官方平台下，API 出图是否改为 QQ Markdown 内联图片。 |
-| `qqMarkdownEmbedApiImageProxy` | `boolean` | `true` | 控制 QQ Markdown 主整图、项目徽标及单品图标中转。公网 API 可关闭直连，内网 API 请开启。附加封面和本地渲染图单独托管。 |
 | `qqMarkdownEmbedPptrImage` | `boolean` | `true` | QQ 官方平台下，Puppeteer 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMarkdownEmbedTakumiImage` | `boolean` | `true` | QQ 官方平台下，Takumi 出图是否改为 QQ Markdown 内联图片。 |
 | `qqMdStyleShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）装扮文字左侧是否展示单品图标图片；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式（需要对应模式公网可访问，如frp或assets服务）。 |
 | `qqMdTableShowCosmeticIcon` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）装扮单元格左侧是否展示单品图标图片（方案 B1 图文同单元格）；图标获取失败最多重试 2 次，仍失败则省略图标回退原始样式。 |
-| `qqMdStyleShowApiCover` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
-| `qqMdTableShowApiCover` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）是否附加 FastAPI 封面图；封面失败最多重试 2 次，仍失败则回退为不带封面的原始样式。 |
+| `qqMdStyleShowApiCover` | `boolean` | `true` | QQ Markdown 格式风格（`md-style`）是否附加 FastAPI 封面图；Koishi 获取失败时省略封面。 |
+| `qqMdTableShowApiCover` | `boolean` | `true` | QQ Markdown 表格模式（`md-table`）是否附加 FastAPI 封面图；Koishi 获取失败时省略封面。 |
 | `qqMdCosmeticIconSize` | `string` | `small` | 单品图标尺寸，默认 36 × 36。支持 minimal、small、medium、large、xlarge、original。 |
 | `qqMdCosmeticIconCacheEnabled` | `boolean` | `true` | 仅控制 server 中转的单品图标磁盘缓存，关闭后按请求取图。 |
 | `qqMdCosmeticIconCacheTtlMinutes` | `number` | `1440` | 缓存有效期（分钟）。到期后按需刷新，0 永不过期。 |
@@ -441,7 +449,7 @@ flowchart TD
 
 ## ⚠️ 注意
 
-> ⚠️ **好友码联网查询 API 已失效（G 了）**：原 `sky.cesgao.cn` 好友码查询接口已不可用，依赖 `src/services/api` 的传统好友码模式暂时无法使用。作者后续考虑将该部分源代码标记为弃用、直接移除，或自建类似效果的 API 替代。请优先使用离线扫码链接 / 二维码图片解析。
+> ⚠️ **好友码联网查询 API 已失效（G 了）**：原 `sky.cesgao.cn` 好友码查询接口已不可用，依赖 `src/services/friend-code` 的传统好友码模式暂时无法使用。作者后续考虑将该部分源代码标记为弃用、直接移除，或自建类似效果的 API 替代。请优先使用离线扫码链接 / 二维码图片解析。
 
 > 默认 `queryAction=delete`，会消费一次性好友码。请只提交准备使用的好友码。
 

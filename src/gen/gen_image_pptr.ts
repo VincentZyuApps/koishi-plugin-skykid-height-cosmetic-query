@@ -2,7 +2,8 @@ import fs from 'fs'
 import type { Context } from 'koishi'
 import {} from 'koishi-plugin-puppeteer'
 import type { HeightResult } from '../types'
-import { logoDataUri } from '../utils/project_logo'
+import type { RenderIcons } from '../services/api/icon'
+import { pngDataUri } from '../services/api/logo'
 import { formatDate, getHeightView } from './gen_text'
 
 /**
@@ -14,6 +15,7 @@ export async function renderHeightPptr(
   options: {
     width: number
     logo?: Buffer
+    icons?: RenderIcons
     deviceScaleFactor?: number
     imageType: 'png' | 'jpeg' | 'webp'
     cardColorMode?: 'solid' | 'fixed' | 'random'
@@ -53,15 +55,16 @@ function generateHtml(result: HeightResult, options: Parameters<typeof renderHei
   const heightValue = compactNumber(view.metrics.height_value, 5)
   const maxHeight = compactNumber(view.metrics.max_height, 5)
   const minHeight = compactNumber(view.metrics.min_height, 5)
-  const { outfitRows } = view
   const cardColorMode = options.cardColorMode || 'random'
   const tone = (...parts: string[]) => resolveTone(cardColorMode, [result.code, view.uuid, formatDate(result.queriedAt), ...parts].join('|'))
   const fontFace = options.fontPath && fs.existsSync(options.fontPath)
     ? `@font-face{font-family:'CustomFont';src:url(data:font/truetype;charset=utf-8;base64,${fs.readFileSync(options.fontPath).toString('base64')}) format('truetype');}`
     : ''
-  const outfitHtml = outfitRows.map(([label, value], index) => `
+  const outfitHtml = view.outfits.map(({ slot, label, value }, index) => `
     <div class="gear tone-${tone('outfit', String(index), label, value)}">
-      <div class="gear-mark">${escapeHtml(firstChar(label))}</div>
+      ${options.icons?.[slot]
+        ? `<img class="gear-icon" src="${pngDataUri(options.icons[slot])}" alt="">`
+        : `<div class="gear-mark">${escapeHtml(firstChar(label))}</div>`}
       <div class="gear-copy">
         <div class="gear-label">${escapeHtml(label)}</div>
         <div class="gear-value">${escapeHtml(value)}</div>
@@ -113,7 +116,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
 .section-title{font-size:19px;font-weight:950;color:${t.heading};text-shadow:${t.textHalo}}
 .section-count{font-size:12px;font-weight:850;color:${t.muted};background:${t.countBg};border:1px solid ${t.panelBorder};border-radius:999px;padding:5px 9px}
 .gear-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.gear{min-width:0;min-height:72px;display:flex;align-items:center;gap:10px;padding:10px;border:1px solid ${t.cardBorder};border-radius:12px;background:${t.gearBg};overflow:hidden}
+.gear{min-width:0;min-height:72px;display:flex;align-items:center;gap:8px;padding:10px;border:1px solid ${t.cardBorder};border-radius:12px;background:${t.gearBg};overflow:hidden}
 .tone-0{background:${t.cardTone0}}
 .tone-1{background:${t.cardTone1}}
 .tone-2{background:${t.cardTone2}}
@@ -125,9 +128,10 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
 .gear.tone-3{background:${t.gearTone3}}
 .gear.tone-4{background:${t.gearTone4}}
 .gear-mark{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:18px;font-weight:950;color:${t.gearMarkText};background:${t.gearMarkBg};box-shadow:inset 0 0 0 1px ${t.gearMarkBorder}}
-.gear-copy{min-width:0}
+.gear-icon{width:42px;height:42px;flex:none}
+.gear-copy{min-width:0;flex:1;container-type:inline-size}
 .gear-label{font-size:12px;font-weight:800;color:${t.muted};margin-bottom:5px}
-.gear-value{font-size:17px;font-weight:900;color:${t.textStrong};line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:${t.textHalo}}
+.gear-value{font-size:clamp(15px,11cqi,17px);text-wrap:balance;font-weight:900;color:${t.textStrong};line-height:1.18;overflow-wrap:anywhere;text-shadow:${t.textHalo}}
 .footer{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:${t.footerText};font-size:13px;font-weight:750}
 .slogan{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rule-mark{height:22px;width:86px;flex:0 0 auto;border-radius:999px;background:${t.footerMark};box-shadow:${t.footerGlow}}
@@ -149,7 +153,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
     ${result.dryRun ? '<div class="dry-banner">DRY RUN · 假数据测试模式，仅用于测试图片样式，不是真实查询结果</div>' : ''}
     <div class="header">
       <div class="brand">
-        <div class="brand-badge">${options.logo ? `<img src="${logoDataUri(options.logo)}" alt="SKY">` : 'SKY'}</div>
+        <div class="brand-badge">${options.logo ? `<img src="${pngDataUri(options.logo)}" alt="SKY">` : 'SKY'}</div>
         <div class="brand-copy">
           <div class="title">光崽身高装扮查询</div>
           <div class="subtitle">${escapeHtml(result.message)}</div>
@@ -199,7 +203,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
     ${outfitHtml ? `<section class="section">
       <div class="section-head">
         <div class="section-title">装扮信息</div>
-        <div class="section-count">${outfitRows.length} 项</div>
+        <div class="section-count">${view.outfits.length} 项</div>
       </div>
       <div class="gear-grid">${outfitHtml}</div>
     </section>` : ''}

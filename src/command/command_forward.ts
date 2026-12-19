@@ -1,6 +1,6 @@
 import { Context, h } from 'koishi'
 import type { Config } from '../config'
-import { renderFastapiCover } from '../gen/gen_image_api'
+import { renderFastapiCover } from '../services/api/render'
 import { generateHeightForward } from '../gen/gen_forward'
 import { buildCommandAliases, buildCommandName, registerHeightCommand } from './common'
 

@@ -1,6 +1,7 @@
 import type { Context } from 'koishi'
-import { QQ_MARKDOWN_IMAGE_STORAGE_MODE, type Config } from '../config'
-import { loadProjectLogo, type ProjectLogo } from '../utils/project_logo'
+import type { Config } from '../config'
+import { projectLogoUrl } from '../services/api/urls'
+import { loadProjectLogo, type ProjectLogo } from '../services/api/logo'
 import { uploadQQMarkdownImageViaAssets } from './assets'
 import { PROJECT_LOGO_ROUTE, resolveQQMarkdownImagePublicBaseUrl } from './server'
 
@@ -23,8 +24,7 @@ async function uploadLogo(ctx: Context, config: Config, logo: ProjectLogo): Prom
 }
 
 async function logoUrl(ctx: Context, config: Config, logo: ProjectLogo) {
-  if (!config.qqMarkdownEmbedApiImageProxy) return logo.url
-  if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
+  if (config.qqMarkdownApiImageStorageMode === 'assets') {
     let upload = uploads.get(logo)
     if (!upload) {
       upload = uploadLogo(ctx, config, logo).then(url => {
@@ -41,8 +41,9 @@ async function logoUrl(ctx: Context, config: Config, logo: ProjectLogo) {
 
 /** 仅用于两个原生 Markdown 标题。Puppeteer 和 Takumi 已经在图片内部绘制徽标。 */
 export async function markdownQueryTitle(ctx: Context, config: Config): Promise<string> {
-  const logo = await loadProjectLogo(ctx, config)
-  const url = logo ? await logoUrl(ctx, config, logo) : ''
+  const direct = config.qqMarkdownApiImageStorageMode === 'origin'
+  const logo = direct ? undefined : await loadProjectLogo(ctx, config)
+  const url = direct ? projectLogoUrl(config) : logo ? await logoUrl(ctx, config, logo) : ''
   const badge = /^https?:\/\/[^\s()<>]+$/i.test(url) ? `![光崽 #36px #36px](${url})` : '🌌'
   return `# ${badge} 光崽身高装扮查询`
 }

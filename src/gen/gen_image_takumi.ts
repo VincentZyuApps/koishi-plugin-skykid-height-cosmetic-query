@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'fs'
 import { Renderer } from '@takumi-rs/wasm/node'
 import { container, image, text } from '@takumi-rs/helpers'
 import type { HeightResult, RenderTheme } from '../types'
-import { logoDataUri } from '../utils/project_logo'
+import type { RenderIcons } from '../services/api/icon'
+import { pngDataUri } from '../services/api/logo'
 import { formatDate, getHeightView } from './gen_text'
 
 const rendererCache = new Map<string, Renderer>()
@@ -24,7 +25,7 @@ function getRenderer(fontPath?: string): Renderer {
  */
 export async function renderHeightTakumi(
   result: HeightResult,
-  options: { width: number; darkMode: boolean; fontPath?: string; logo?: Buffer },
+  options: { width: number; darkMode: boolean; fontPath?: string; logo?: Buffer; icons?: RenderIcons },
 ): Promise<Buffer> {
   const view = getHeightView(result)
   const currentHeight = compactNumber(view.metrics.current_height, 5)
@@ -32,7 +33,7 @@ export async function renderHeightTakumi(
   const heightValue = compactNumber(view.metrics.height_value, 5)
   const maxHeight = compactNumber(view.metrics.max_height, 5)
   const minHeight = compactNumber(view.metrics.min_height, 5)
-  const { outfitRows } = view
+  const { outfits } = view
   const width = Math.max(480, Math.round(options.width * 0.96))
   const rootPadding = 20
   const rootGap = 12
@@ -43,10 +44,13 @@ export async function renderHeightTakumi(
   const headerHeight = 118
   const identityHeight = 86
   const heightSectionHeight = 24 + 10 + 128 + 10 + 78
-  const outfitRowCount = Math.ceil(outfitRows.length / 2)
-  const outfitHeight = outfitRows.length ? 24 + 10 + outfitRowCount * 76 + Math.max(0, outfitRowCount - 1) * 12 : 0
+  const cardWidth = (width - rootPadding * 2 - cardGap) / 2
+  const iconSize = width < 590 ? 34 : 44
+  const outfitRowCount = Math.ceil(outfits.length / 2)
+  const cardHeight = width < 680 ? 90 : 76
+  const outfitHeight = outfits.length ? 24 + 10 + outfitRowCount * cardHeight + Math.max(0, outfitRowCount - 1) * 12 : 0
   const noteHeight = 24
-  const childCount = 4 + (result.dryRun ? 1 : 0) + (outfitRows.length ? 1 : 0)
+  const childCount = 4 + (result.dryRun ? 1 : 0) + (outfits.length ? 1 : 0)
   const height = legacyRootPadding * 2
     + dryBannerHeight
     + headerHeight
@@ -107,7 +111,7 @@ export async function renderHeightTakumi(
               width: 60, height: 60, borderRadius: 30, backgroundColor: t.primary,
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
             },
-            children: [image({ src: logoDataUri(options.logo), width: 56, height: 56 })],
+            children: [image({ src: pngDataUri(options.logo), width: 56, height: 56 })],
           }),
           container({ style: { display: 'flex', flexDirection: 'column', gap: 7, flex: 1 }, children: heading }),
         ] : heading,
@@ -156,7 +160,7 @@ export async function renderHeightTakumi(
           }),
         ],
       }),
-      ...(outfitRows.length ? [container({
+      ...(outfits.length ? [container({
         style: {
           display: 'flex',
           flexDirection: 'column',
@@ -171,24 +175,29 @@ export async function renderHeightTakumi(
               flexWrap: 'wrap',
               gap: cardGap,
             },
-            children: outfitRows.map(([label, value]) => container({
-              style: {
-                width: (width - rootPadding * 2 - cardGap) / 2,
-                minHeight: 72,
-                backgroundColor: t.card,
-                borderColor: t.border,
-                borderWidth: 1,
-                borderRadius: 10,
-                padding: 11,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 5,
-              },
-              children: [
-                text(label, { fontSize: 14, fontWeight: 360, color: t.muted }),
-                text(stripEmoji(value), { fontSize: 22, fontWeight: 380, color: t.text }),
-              ],
-            })),
+            children: outfits.map(({ slot, label, value }) => {
+              const icon = options.icons?.[slot]
+              const available = cardWidth - 24 - (icon ? iconSize + 10 : 0)
+              const name = stripEmoji(value)
+              const fontSize = Math.max(15, Math.min(22, Math.floor(available / Math.max(1, [...name].length))))
+              return container({
+                style: {
+                  width: cardWidth, minHeight: cardHeight, backgroundColor: t.card,
+                  borderColor: t.border, borderWidth: 1, borderRadius: 10, padding: 11,
+                  display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 10,
+                },
+                children: [
+                  ...(icon ? [image({ src: pngDataUri(icon), width: iconSize, height: iconSize })] : []),
+                  container({
+                    style: { width: available, display: 'flex', flexDirection: 'column', gap: 4 },
+                    children: [
+                      text(label, { fontSize: 14, fontWeight: 360, color: t.muted }),
+                      text(name, { fontSize, fontWeight: 380, color: t.text }),
+                    ],
+                  }),
+                ],
+              })
+            }),
           }),
         ],
       })] : []),

@@ -2,7 +2,9 @@ import { Context, h, Session } from 'koishi'
 import type { Config } from '../config'
 import { logInfo } from '../utils/logger'
 import { createDryRunHeightResult } from '../mock'
-import { queryHeight } from '../query'
+import { normalizeFriendCode, queryHeight } from '../query'
+import { FRIEND_CODE_NOTICE } from '../services/friend-code/client'
+import { SKY_O_LINK_STRICT_PREFIX } from '../services/offline/decoder'
 import { sendStandaloneQQButton } from '../qq/sender'
 import type { HeightResult } from '../types'
 
@@ -86,12 +88,14 @@ export function extractCleanText(content: string): string {
 /**
  * 🚪 判断用户回复是否命中退出交互关键词
  */
+function promptExitWords(exitWords?: string[]): string[] {
+  const words = exitWords?.map(word => word.trim()).filter(Boolean)
+  return words?.length ? words : ['取消', 'exit', 'quit', '0', '-1']
+}
+
 export function isExitPromptWord(input: string, exitWords?: string[]): boolean {
-  const words = Array.isArray(exitWords) && exitWords.length
-    ? exitWords
-    : ['取消', 'exit', 'quit', '0', '-1']
   const trimmed = input.trim().toLowerCase()
-  return words.some(w => w.trim().toLowerCase() === trimmed)
+  return promptExitWords(exitWords).some(w => w.toLowerCase() === trimmed)
 }
 
 /**
@@ -103,13 +107,7 @@ function isLikelySkyCodeOrUrl(data: string): boolean {
   if (trimmed.includes('sky.thatg.co') || trimmed.includes('sky.cesgao.cn')) {
     return true
   }
-  if (/^[A-Za-z0-9]{3,4}-[A-Za-z0-9]{3,4}$/.test(trimmed)) {
-    return true
-  }
-  if (/^[A-Za-z0-9]{6,8}$/.test(trimmed)) {
-    return true
-  }
-  return false
+  return Boolean(normalizeFriendCode(trimmed))
 }
 
 export interface ResolveTargetResult {
@@ -130,6 +128,7 @@ export async function resolveQueryTargetCode(
 ): Promise<ResolveTargetResult> {
   let imageUrls: string[] = []
   let textInput = (rawCode || '').trim()
+  const usage = `🧭 请随指令发送游戏内二维码截图，或输入 ${commandName} ${SKY_O_LINK_STRICT_PREFIX}…\n${FRIEND_CODE_NOTICE}`
 
   // 1. 如果当前消息本身携带图片元素，优先提取图片
   if (session.content) {
@@ -152,17 +151,21 @@ export async function resolveQueryTargetCode(
   // 3. 如果依然没有任何有效输入，且开启了 session.prompt 交互
   if (!textInput && imageUrls.length === 0) {
     if (!config.enablePromptInput) {
-      return { code: null, error: `🧭 请提供好友码、扫码链接或扫码图片，用法：${commandName} 【好友码 / 扫码链接 / 图片】` }
+      return { code: null, error: usage }
     }
 
     const timeoutSec = config.promptTimeout || 30
-    await session.send(
-      withQuote(
-        session,
-        config,
-        `🔍 请在 ${timeoutSec} 秒内发送：好友码（如 123-456）、离线扫码链接（https://sky.thatg.co/o=...）或游戏内扫码图片。\n发送 取消 / 0 可退出查询。`
-      )
-    )
+    const words = promptExitWords(config.promptExitWords)
+    const exits = words.filter(w => w === '取消' || w === '0')
+    const exitHint = (exits.length ? exits : words.slice(0, 2)).map(w => `「${w}」`).join('或')
+    const prompt = [
+      `🔍 请在 ${timeoutSec} 秒内发送以下任意一项`,
+      '📷 游戏内「线下活动外观」二维码截图',
+      `🔗 扫码得到的完整链接（${SKY_O_LINK_STRICT_PREFIX}…）`,
+      FRIEND_CODE_NOTICE,
+      `发送${exitHint}即可退出。`,
+    ].join('\n')
+    await session.send(withQuote(session, config, prompt))
 
     const reply = await session.prompt(timeoutSec * 1000)
     if (reply === undefined) {
@@ -207,7 +210,7 @@ export async function resolveQueryTargetCode(
     return { code: textInput }
   }
 
-  return { code: null, error: `🧭 请提供好友码或扫码链接，用法：${commandName} 【好友码 / 扫码链接】` }
+  return { code: null, error: usage }
 }
 
 /**

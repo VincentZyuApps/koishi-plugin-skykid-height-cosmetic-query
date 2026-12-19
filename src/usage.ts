@@ -1,3 +1,5 @@
+import { FRIEND_CODE_EXAMPLE } from './services/friend-code/client'
+
 const pkg = require('../package.json')
 
 const containerStyle = [
@@ -83,8 +85,8 @@ export const usage = `
 
   <blockquote style="margin: 14px 0; padding: 10px 14px; border-left: 5px solid #dc2626; border-radius: 6px; background: rgba(220, 38, 38, 0.08); line-height: 1.6;">
     <b style="color: #dc2626;">⚠️ 好友码联网查询 API 已失效（G 了）：</b><br>
-    • 原 <code>sky.cesgao.cn</code> 好友码查询接口已不可用，依赖 <code>src/services/api</code> 的传统好友码模式暂时无法使用。<br>
-    • 作者后续考虑将 <code>src/services/api</code> 相关源代码标记为弃用、直接移除，或自建类似效果的 API 替代。<br>
+    • 原 <code>sky.cesgao.cn</code> 好友码查询接口已不可用，依赖 <code>src/services/friend-code</code> 的传统好友码模式暂时无法使用。<br>
+    • 作者后续考虑将 <code>src/services/friend-code</code> 相关源代码标记为弃用、直接移除，或自建类似效果的 API 替代。<br>
     • 当前请优先使用下方 <b>离线扫码链接 / 二维码图片</b> 本地解析，不消耗好友码且不依赖外部接口。
   </blockquote>
 
@@ -101,8 +103,8 @@ export const usage = `
     <div style="${detailsBodyStyle}">
       <p style="margin: 4px 0;"><b>1️⃣ 传统好友码模式（联网查询，⚠️ 上游 API 已 G）：</b></p>
       <ul style="margin: 4px 0; padding-left: 20px;">
-        <li><b>输入格式：</b>光遇一次性好友码，如 <code>ABCD-EFGH-IJKL</code> 或 12 位无横杠码 <code>ABCDEFGHIJKL</code>。</li>
-        <li><b>行为机制：</b>原本通过 POW 运算向 <code>sky.cesgao.cn</code> 发起查询（默认 <code>action=delete</code> 会消费一次性好友码）。<b>⚠️ 该上游 API 已失效/停用，依赖 <code>src/services/api</code> 的好友码查询暂不可用；作者后续考虑将该部分源码标记为弃用、直接移除，或自建类似效果的 API 替代。</b></li>
+        <li><b>旧好友码格式：</b>如 <code>${FRIEND_CODE_EXAMPLE}</code> 或去掉横杠的 <code>${FRIEND_CODE_EXAMPLE.replaceAll('-', '')}</code>。原查询 API 已失效，请改用二维码截图或扫码链接。</li>
+        <li><b>行为机制：</b>原本通过 POW 运算向 <code>sky.cesgao.cn</code> 发起查询（默认 <code>action=delete</code> 会消费一次性好友码）。<b>⚠️ 该上游 API 已失效/停用，依赖 <code>src/services/friend-code</code> 的好友码查询暂不可用；作者后续考虑将该部分源码标记为弃用、直接移除，或自建类似效果的 API 替代。</b></li>
       </ul>
       <p style="margin: 8px 0 4px 0;"><b>2️⃣ 离线扫码与二维码图片模式（零依赖本地秒解，不耗好友码）：</b></p>
       <ul style="margin: 4px 0; padding-left: 20px;">
@@ -115,9 +117,9 @@ export const usage = `
       </ul>
       <p style="margin: 8px 0 4px 0;"><b>📲 三种极简输入流转途径：</b></p>
       <ul style="margin: 4px 0; padding-left: 20px;">
-        <li><b>方式 A（直接传参）：</b>指令后面直接带上好友码、扫码 URL 或同条消息发送图片。</li>
-        <li><b>方式 B（引用回复 Quote）：</b>长按引用群友发送的好友码、链接或二维码名片，直接回复指令名即可触发。</li>
-        <li><b>方式 C（交互会话 Prompt）：</b>仅发纯指令名自动开启 30 秒等待交互，下条消息发送图片、好友码或链接，输入 <code>取消</code> / <code>0</code> 随时终止。</li>
+        <li><b>方式 A（直接传参）：</b>指令后附完整扫码链接，或在同条消息中发送二维码截图。</li>
+        <li><b>方式 B（引用回复 Quote）：</b>引用扫码链接或二维码截图，回复查询指令。</li>
+        <li><b>方式 C（交互会话 Prompt）：</b>只发查询指令，按提示发送二维码截图或扫码链接。默认等待 30 秒，发送 <code>取消</code> 或 <code>0</code> 退出。</li>
       </ul>
     </div>
   </details>
@@ -139,11 +141,10 @@ export const usage = `
       </ul>
       <p style="margin: 8px 0 2px 0;"><b>多样化用法示例：</b></p>
       <ul style="margin: 4px 0; padding-left: 20px;">
-        <li><b>直接跟参数：</b><code>查询光崽身高装扮.text ABCD-EFGH-IJKL</code>（查好友码）</li>
         <li><b>直接跟链接：</b><code>查询光崽身高装扮.pptr https://sky.thatg.co/o=8RZ7...</code>（查离线扫码）</li>
         <li><b>直接附带图片：</b><code>[二维码图片] 查询光崽身高装扮.takumi</code>（同发图片与指令）</li>
-        <li><b>引用消息回复：</b>长按引用包含二维码图片或好友码的消息 ➔ 回复 <code>查询光崽身高装扮.pptr</code></li>
-        <li><b>空参多轮交互：</b>直接发送 <code>查询光崽身高装扮.api</code> ➔ 触发 30 秒等待提示 ➔ 发送二维码截图、好友码或输入 <code>取消</code></li>
+        <li><b>引用消息回复：</b>长按引用包含二维码图片或扫码链接的消息 ➔ 回复 <code>查询光崽身高装扮.pptr</code></li>
+        <li><b>空参多轮交互：</b>直接发送 <code>查询光崽身高装扮.api</code> ➔ 按提示发送二维码截图、扫码链接或输入 <code>取消</code></li>
       </ul>
     </div>
   </details>
@@ -159,11 +160,11 @@ export const usage = `
   查询光崽身高装扮.api --dryrun</code></pre>
       <p style="margin: 8px 0 2px 0;"><b>🌙 深色模式（-d / --dark / --darkmode）：</b></p>
       <p style="margin: 2px 0;">支持 <code>pptr</code> 和 <code>takumi</code> 出图。可选值：<code>true</code> / <code>false</code> / <code>on</code> / <code>off</code> / <code>dark</code> / <code>light</code> / <code>深色</code> / <code>浅色</code>：</p>
-      <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.pptr 【好友码或链接】 -d true
-  查询光崽身高装扮.takumi 【好友码或链接】 --dark 深色</code></pre>
+      <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.pptr 【扫码链接】 -d true
+  查询光崽身高装扮.takumi 【扫码链接】 --dark 深色</code></pre>
       <p style="margin: 8px 0 2px 0;"><b>🛠️ 调试日志（-v / --verbose）：</b></p>
       <p style="margin: 2px 0;">在会话和控制台输出本次解析到的详尽参数：</p>
-      <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.text 【好友码或链接】 -v</code></pre>
+      <pre style="margin: 4px 0; padding: 8px 12px; border-radius: 6px; background: var(--k-card-bg, rgba(0, 0, 0, 0.05)); border: 1px solid var(--k-color-divider, rgba(127, 127, 127, 0.2)); font-family: ui-monospace, Consolas, monospace; font-size: 13px;"><code>查询光崽身高装扮.text 【扫码链接】 -v</code></pre>
     </div>
   </details>
 
@@ -173,14 +174,15 @@ export const usage = `
     <div style="${detailsBodyStyle}">
       <p style="margin: 4px 0;"><b>🤖 平台要求：</b>QQ Markdown 仅对 QQ 官方 Bot 平台生效，其他平台不会强行调用。</p>
       <p style="margin: 4px 0;"><b>🔘 按钮模式：</b>由 <code>qqMarkdownButtonMode</code> 控制。内联图片挂按钮（如 <code>append-api-image</code>）需要对应的内联图片开关打开；否则静默跳过。</p>
-      <p style="margin: 4px 0;"><b>🖼️ 图片中转（server / assets）</b> QQ Markdown 附加封面和本地渲染图始终由 Koishi 托管。主整图、项目徽标和单品图标共用 qqMarkdownEmbedApiImageProxy 开关。开启中转时，需要配置 <code>server</code>（自建临时静态服务）或 <code>assets</code> 服务生成公网访问地址。server 默认保留 50 张整图，单品缓存可关闭，默认 1440 分钟，0 永不过期。缓存目录为 <code>ctx.baseDir/cache/skykid-height-cosmetic-query</code>。</p>
-      <p style="margin: 4px 0;">金色光崽取自出图后端的 <code>/img/logo.png</code>，插件在内存中保留 60 秒。获取失败时使用原有标题。徽标仅反映近期图片可达性。</p>
+      <p style="margin: 4px 0;"><b>🖼️ QQ Markdown 图片</b> 由 FastAPI 提供的主图、封面、徽标和单品图标默认选 <code>origin</code>。腾讯直接访问原始 URL，整图链接含身高和装扮 ID。使用局域网后端时请选 <code>server</code> 或 <code>assets</code>。</p>
+      <p style="margin: 4px 0;">Puppeteer 和 Takumi 始终直连后端获取徽标和图标。本地成品默认用 <code>server</code>，需提供公网 selfUrl，默认保留 50 张整图。也可选 <code>assets</code>，上传后由资源服务管理。</p>
+      <p style="margin: 4px 0;">后端请求按单项计时，默认 9999 毫秒，包含重试及间隔。项目徽标在内存中保留 30 分钟，单品图标的 server 磁盘缓存默认保留 1440 分钟。</p>
     </div>
   </details>
 
   <blockquote style="margin: 16px 0 6px 0; padding: 12px 16px; border-left: 5px solid #eab308; border-radius: 6px; background: rgba(234, 179, 8, 0.1); color: var(--k-text-dark, inherit); line-height: 1.6;">
     <b>⚠️ 友情提示：</b><br>
-    • 原好友码模式默认参数 <code>action=delete</code> 会消费一次性好友码；⚠️ 但上游 <code>sky.cesgao.cn</code> API 已 G/失效，依赖 <code>src/services/api</code> 的好友码查询暂不可用，作者后续考虑将该部分源码标记弃用、移除或自建类似 API；<br>
+    • 原好友码模式默认参数 <code>action=delete</code> 会消费一次性好友码；⚠️ 但上游 <code>sky.cesgao.cn</code> API 已 G/失效，依赖 <code>src/services/friend-code</code> 的好友码查询暂不可用，作者后续考虑将该部分源码标记弃用、移除或自建类似 API；<br>
     • 若想反复查看同一身高的装扮或避免好友码被销毁，推荐使用 <code>https://sky.thatg.co/o=...</code> 离线扫码链接进行查询；<br>
     • 若发现装扮物品的中文标注或图标图片显示有误或缺失 🎒，欢迎加入<a href="https://qm.qq.com/q/rvrRosfKMw" target="_blank" style="color: #0284c7; font-weight: bold; text-decoration: underline;">交流 Q 群</a>（<b style="color: #12B7F5;">1085190201</b>）或联系作者 <a href="https://vincentzyu-vitepress.pages.dev/" target="_blank" style="color: #0284c7; font-weight: bold; text-decoration: underline;">@VincentZyu</a>（QQ：<b>1830540513</b>）反馈更正 🛠️ 感谢光崽们的支持与陪伴 ✨🕯️；<br>
     • 完整且详细的配置项说明文档请移步至本插件的 <a href="https://github.com/VincentZyuApps/koishi-plugin-skykid-height-cosmetic-query#readme" target="_blank" style="color: #0284c7; font-weight: bold; text-decoration: underline;">GitHub README.md</a> 在线查看。

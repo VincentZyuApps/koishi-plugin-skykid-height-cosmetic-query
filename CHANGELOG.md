@@ -2,9 +2,17 @@
 
 > 🎯 本文件记录 `koishi-plugin-skykid-height-cosmetic-query` 的全部重要变更。
 > 🗓️ 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)（附加 `+YYYYMMDD` 本地构建元数据，npm 发布时会自动清洗）。
-> 🏷️ 当前版本 **`0.3.0-beta.14+20261219`**
+> 🏷️ 当前版本 **`0.3.0-beta.15+20261219`**
 
 ---
+
+## 0.3.0-beta.15+20261219 — 2026-12-19
+
+- 查询提示优先展示游戏内二维码截图和扫码链接，明确原好友码 API 已失效。统一好友码示例为 `1A2B-3C4D-5E6F`，图片识别和文字输入共用 12 位校验。
+- QQ Markdown 的 FastAPI 图片默认选 `origin`，本地出图默认选 `server`。局域网后端请手动将第一项切到 `server` 或 `assets`。不再读取旧托管和旧超时配置。
+- 查名、Logo、单品图标、主图与封面统一走 `src/services/api`。每个资源的 `imageApiTimeoutMs` 默认 9999 毫秒，包含重试和间隔。预览脚本复用相同策略。
+- Puppeteer 和 Takumi 在装扮卡片中展示真实图标，按部位与完整数字 ID 获取。主图与封面使用 FastAPI beta.15 的内嵌徽标。
+- 好友码逻辑移至 `src/services/friend-code`，只读取当前配置的接口路径。QQ 按钮模式只接受数组。
 
 ## 0.3.0-beta.14+20261219 — 2026-12-19
 

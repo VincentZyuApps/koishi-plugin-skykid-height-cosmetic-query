@@ -1,3 +1,5 @@
+import { requestApi } from './client'
+import { buildImageApiUrl } from './urls'
 import type { Context } from 'koishi'
 import type { Config } from '../../config'
 import { logInfo } from '../../utils/logger'
@@ -29,16 +31,14 @@ export async function resolveOutfitNames(
 
   // 尝试向 Python 后端请求翻译
   try {
-    const baseUrl = String(config.imageApiBaseUrl || 'http://127.0.0.1:60704').replace(/\/+$/, '')
-    const url = `${baseUrl}/api/v1/resolve-outfits`
+    const url = buildImageApiUrl(config.imageApiBaseUrl, '/api/v1/resolve-outfits').href
     logInfo(ctx, config, `🌐 正在尝试向 Python 后端请求装扮中文名解析: ${url}`)
 
-    // 默认短超时，不阻塞离线流程
-    const resp = await ctx.http.post<{ code: number; message: string; data?: Record<string, string | null> }>(
+    const resp = await requestApi(config, options => ctx.http.post<{ code: number; message: string; data?: Record<string, string | null> }>(
       url,
       { items: toResolve },
-      { timeout: 3000 },
-    )
+      options,
+    ))
 
     if (resp && resp.code === 200 && resp.data && typeof resp.data === 'object') {
       for (const [slot, cnName] of Object.entries(resp.data)) {

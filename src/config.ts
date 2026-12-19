@@ -19,12 +19,8 @@ export const QQ_MARKDOWN_BUTTON_MODE = {
 
 export type QQMarkdownButtonModeType = typeof QQ_MARKDOWN_BUTTON_MODE[keyof typeof QQ_MARKDOWN_BUTTON_MODE]
 
-export const QQ_MARKDOWN_IMAGE_STORAGE_MODE = {
-  ASSETS: 'assets',
-  SERVER: 'server',
-} as const
-
-export type QQMarkdownImageStorageModeType = typeof QQ_MARKDOWN_IMAGE_STORAGE_MODE[keyof typeof QQ_MARKDOWN_IMAGE_STORAGE_MODE]
+export type LocalImageStorageMode = 'server' | 'assets'
+export type ApiImageStorageMode = 'origin' | LocalImageStorageMode
 
 export const QQ_MARKDOWN_COSMETIC_ICON_SIZE = {
   MINIMAL: 'minimal',
@@ -125,7 +121,7 @@ export interface Config {
   // ----- 🌐 API 出图设置 -----
   imageApiBaseUrl: string
   imageApiPath: string
-  imageApiTimeout: number
+  imageApiTimeoutMs: number
   imageApiWidth: number
   imageApiHeight: number
   imageApiShowOutfitName: boolean
@@ -135,12 +131,12 @@ export interface Config {
   // ----- 💬 QQ 官方 Bot Markdown 适配设置 -----
   qqMarkdownButtonMode: QQMarkdownButtonModeType[]
   qqMarkdownKeyboardJson: string
-  qqMarkdownImageStorageMode: QQMarkdownImageStorageModeType
+  qqMarkdownApiImageStorageMode: ApiImageStorageMode
+  qqMarkdownLocalImageStorageMode: LocalImageStorageMode
   qqMarkdownImageSelfUrl: string
   qqMarkdownImageMaxFiles: number
   qqMarkdownHelpCommand: boolean
   qqMarkdownEmbedApiImage: boolean
-  qqMarkdownEmbedApiImageProxy: boolean
   qqMarkdownEmbedPptrImage: boolean
   qqMarkdownEmbedTakumiImage: boolean
   qqMdStyleShowCosmeticIcon: boolean
@@ -157,9 +153,15 @@ export interface Config {
   verboseConsoleLog: boolean
 }
 
+const hostingChoices = [
+  Schema.const('server').description('🌐 server · 用公网 selfUrl 临时托管，默认保留最近 50 张整图'),
+  Schema.const('assets').description('📦 assets · 由资源服务返回公网 URL，插件只上传，不删除'),
+]
+const localMaterials = 'Puppeteer 和 Takumi 渲染使用的装扮 Icon 与项目 Logo 始终由 Koishi 直连 FastAPI 获取，不受这两个选项影响。普通消息也不受影响。'
+
 export const Config: Schema<Config> = Schema.intersect([
   Schema.object({
-    baseUrl: Schema.string().role('link').default('https://sky.cesgao.cn').description('🌐 sky.cesgao.cn 基础地址（⚠️ 该上游好友码 API 已 G/失效；作者后续考虑将 src/services/api 标记弃用、移除或自建类似 API 替代）'),
+    baseUrl: Schema.string().role('link').default('https://sky.cesgao.cn').description('🌐 sky.cesgao.cn 基础地址（⚠️ 该上游好友码 API 已 G/失效；作者后续考虑将 src/services/friend-code 标记弃用、移除或自建类似 API 替代）'),
     powChallengePathSuffix: Schema.string().default('/web/v1/pow/challenge').disabled().description('🧩 POW challenge 接口相对路径<i>（固定接口，暂不可修改）</i>'),
     queryHeightPathSuffix: Schema.string().default('/web/v1/query').disabled().description('📡 身高查询接口相对路径<i>（固定接口，暂不可修改）</i>'),
     httpTimeout: Schema.number().min(5).max(300).step(1).default(75).description('⏱️ HTTP 总超时时间（秒）'),
@@ -189,7 +191,7 @@ export const Config: Schema<Config> = Schema.intersect([
         '✅ <b>开启（推荐）</b>：发送前进行轻量探测（3~5s 超时），选用第一个 200 直出、无重定向且为图片的可用链接，带有内存缓存；',
         'ℹ️ <b>关闭</b>：直接按列表顺序使用第一个非空 Base URL 拼接。',
       ].join('<br/>')),
-  }).description('🌐 后端设置（⚠️ 原 sky.cesgao.cn 好友码 API 已 G；作者后续考虑将 src/services/api 标记弃用、移除或自建类似 API；离线扫码不受影响）'),
+  }).description('🌐 后端设置（⚠️ 原 sky.cesgao.cn 好友码 API 已 G；作者后续考虑将 src/services/friend-code 标记弃用、移除或自建类似 API；离线扫码不受影响）'),
 
   Schema.intersect([
     Schema.object({
@@ -214,7 +216,7 @@ export const Config: Schema<Config> = Schema.intersect([
       textCommandSuffix: Schema.string().default('text').description('📝 纯文本指令后缀'),
       textShowApiCover: Schema.boolean().default(true).description([
         '🖼️ <b>纯文本指令是否附加 FastAPI 封面图。</b>',
-        '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始纯文本样式。',
+        '封面含后端标题徽标。获取时在总时限内最多重试 2 次，失败时自动回退为不带封面的原始纯文本样式。',
       ].join('<br/>')),
     }).description('📝 纯文本指令设置'),
 
@@ -223,7 +225,7 @@ export const Config: Schema<Config> = Schema.intersect([
       forwardCommandSuffix: Schema.string().default('forward').description('📨 合并转发指令后缀'),
       forwardShowApiCover: Schema.boolean().default(true).description([
         '🖼️ <b>合并转发指令是否在首节点附加 FastAPI 封面图。</b>',
-        '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始合并转发样式。',
+        '封面含后端标题徽标。获取时在总时限内最多重试 2 次，失败时自动回退为不带封面的原始合并转发样式。',
       ].join('<br/>')),
       forwardPlatforms: Schema.array(Schema.object({
         platform: Schema.string().required().description('平台名称 (如 onebot, red, discord)'),
@@ -296,7 +298,7 @@ export const Config: Schema<Config> = Schema.intersect([
     pptrShowRenderInfo: Schema.boolean().default(true).description('📊 Puppeteer 回复中显示渲染耗时'),
     pptrShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>Puppeteer 指令是否附加 FastAPI 封面图。</b>',
-      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+      'Koishi 获取封面时在总时限内最多重试 2 次，失败则省略封面。QQ Markdown 直连时由腾讯下载。',
     ].join('<br/>')),
   }).description('🖼️ Puppeteer 出图设置'),
 
@@ -307,18 +309,23 @@ export const Config: Schema<Config> = Schema.intersect([
     takumiShowRenderInfo: Schema.boolean().default(true).description('📊 Takumi 回复中显示渲染耗时'),
     takumiShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>Takumi 指令是否附加 FastAPI 封面图。</b>',
-      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+      'Koishi 获取封面时在总时限内最多重试 2 次，失败则省略封面。QQ Markdown 直连时由腾讯下载。',
     ].join('<br/>')),
   }).description('⚡ Takumi wasm 出图设置'),
 
   Schema.object({
     imageApiBaseUrl: Schema.string().role('link').default('https://cf-skykid-height-cosmetic-image.vincentzyu233.cn').description([
       '🌐 <b>外部出图 API 基础地址。</b>',
-      'Puppeteer、Takumi 和两种 QQ Markdown 会从该地址的 <code>/img/logo.png</code> 获取项目徽标。旧后端或图片不可用时保留原有标题。',
+      '项目徽标和单品图标也从此地址获取。填写局域网地址时，请在下方将 QQ Markdown 的 FastAPI 图片托管方式设为 server 或 assets。',
       '推荐线路：① 同机/局域网直连：<code>http://127.0.0.1:60704</code>（示例：<code>http://192.168.1.100:60704</code>）；② 公网 Cloudflare 默认线：<code>https://cf-skykid-height-cosmetic-image.vincentzyu233.cn</code>；③ 国内直连备用线：<code>https://skykid-height-cosmetic-image.vincentzyu233.cn</code>。',
     ].join('<br/>')),
     imageApiPath: Schema.string().default('/img/render').description('🖼️ 外部出图 API 图片路径，默认对接 Fastapi Pillow画图后端的 /img/render'),
-    imageApiTimeout: Schema.number().min(1).max(300).step(1).default(60).description('⏱️ 外部出图 API 请求超时时间（秒）'),
+    imageApiTimeoutMs: Schema.number().min(1000).max(300000).step(1).default(9999).description([
+      '⏱️ <b>FastAPI 单项请求总时限（毫秒）</b>，默认 9999 ms，约 10 秒。',
+      '适用于装扮中文名、项目 Logo、每个装扮 Icon、FastAPI 主整图和附加封面。不同资源各自计时。',
+      '首次请求、重试与间隔共用这一时限。封面和图标遇到临时故障最多重试 2 次，时间用完立即停止。查名失败保留 ID，缺图保留文字，主图失败时提示错误。',
+      '不控制腾讯直连下载、assets 上传或本地渲染。开发者预览脚本使用同一默认值。',
+    ].join('<br/>')),
     imageApiWidth: Schema.number().min(1).max(3840).step(1).default(1920).description('📐 传给外部出图 API 的 bg_x 输出宽度'),
     imageApiHeight: Schema.number().min(1).max(2160).step(1).default(1080).description('📐 传给外部出图 API 的 bg_y 输出高度'),
     imageApiShowOutfitName: Schema.boolean().default(true).description('🏷️ 装扮标签是否显示具体装扮名称，对应 body-txt_name / hair-txt_name 等参数'),
@@ -355,18 +362,19 @@ export const Config: Schema<Config> = Schema.intersect([
         '默认包含四行八个常用操作与出图按钮，支持 <code>${commandPrefix}</code> 动态前缀占位符。',
         '支持自定义按钮文字、颜色样式 (style) 和点击操作；JSON 解析失败时自动回退默认按钮。',
       ].join('<br/>')),
-    qqMarkdownImageStorageMode: Schema.union([
-      Schema.const(QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS).description(`【📦 ${QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS}】使用 Koishi assets 服务发送 Markdown 内嵌图片`),
-      Schema.const(QQ_MARKDOWN_IMAGE_STORAGE_MODE.SERVER).description(`【🌐 ${QQ_MARKDOWN_IMAGE_STORAGE_MODE.SERVER}】使用 Koishi server 服务发送 Markdown 内嵌图片`),
-    ])
-      .role('radio')
-      .default(QQ_MARKDOWN_IMAGE_STORAGE_MODE.SERVER)
-      .description([
-        '🖼️ QQ Markdown 中本地图片、附加封面以及开启中转的 API 整图、项目徽标和单品图标的托管方式。',
-        '<i><code>【📦 assets】</code>生成公网图片 URL。只能新增，不能删除，文件名由 assets 服务决定，通常无法自定义。</i>',
-        '<i><code>【🌐 server】</code>从 ctx.baseDir/cache/skykid-height-cosmetic-query 暴露临时图片，并按数量上限仅保留最新图片。</i>',
-        '单独发送按钮不需要托管图片。',
-      ].join('<br/>')),
+    qqMarkdownApiImageStorageMode: Schema.union([
+      Schema.const('origin').description('🔗 origin · 使用 FastAPI 原始公网 URL（默认）'),
+      ...hostingChoices,
+    ]).role('radio').default('origin').description([
+      '🖼️ <b>QQ Markdown 的 FastAPI 图片</b>，包括主整图、附加封面、标题 Logo 和单品 Icon。',
+      '默认公网后端可直接选 origin。腾讯会拿到原始图片 URL，整图链接含身高与装扮 ID。内网后端请选择 server 或 assets。',
+      localMaterials,
+    ].join('<br/>')),
+    qqMarkdownLocalImageStorageMode: Schema.union(hostingChoices).role('radio').default('server').description([
+      '🖼️ <b>QQ Markdown 的本地成品图</b>，仅影响 Puppeteer 和 Takumi 生成的完整图片。',
+      '推荐使用 server，按数量自动清理。本地成品没有原始公网 URL，当前 QQ Markdown 需要腾讯服务器能下载的地址。托管失败时改发普通图片。',
+      localMaterials,
+    ].join('<br/>')),
     qqMarkdownImageSelfUrl: Schema.string().role('textarea', { rows: [2, 5] }).default('').description([
       '🌐 server 模式的公网 URL 覆盖值。',
       '示例：<code>http://【公网地址】:【端口】</code>。',
@@ -382,11 +390,6 @@ export const Config: Schema<Config> = Schema.intersect([
       'ℹ️ <b>关闭或非 QQ 平台</b>：直接将统一的 Markdown 帮助内容作为原始文本发出。',
     ].join('<br/>')),
     qqMarkdownEmbedApiImage: Schema.boolean().default(true).description('🌐 QQ 官方平台下，API 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
-    qqMarkdownEmbedApiImageProxy: Schema.boolean().default(true).description([
-      '🌐 QQ Markdown 中，是否由 Koishi 中转 FastAPI 主整图（.api）、项目徽标和单品图标（.md-style / .md-table）。',
-      '默认开启。自建内网 API 请配置 assets 或 server 的公网地址。关闭后直接使用 API URL，请确保腾讯可以访问。',
-      '六种附加封面各有独立开关。Markdown 中的附加封面与本地渲染图始终由 Koishi 托管，普通消息直接发送图片。',
-    ].join('<br/>')),
     qqMarkdownEmbedPptrImage: Schema.boolean().default(true).description('🖼️ QQ 官方平台下，Puppeteer 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
     qqMarkdownEmbedTakumiImage: Schema.boolean().default(true).description('⚡ QQ 官方平台下，Takumi 出图是否改为 QQ Markdown 内联图片。关闭后保持普通图片 + 耗时文本。'),
     qqMdStyleShowCosmeticIcon: Schema.boolean().default(true).description([
@@ -399,11 +402,11 @@ export const Config: Schema<Config> = Schema.intersect([
     ].join('<br/>')),
     qqMdStyleShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>QQ Markdown 格式风格是否附加 FastAPI 封面图。</b>',
-      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+      'Koishi 获取封面时在总时限内最多重试 2 次，失败则省略封面。QQ Markdown 直连时由腾讯下载。',
     ].join('<br/>')),
     qqMdTableShowApiCover: Schema.boolean().default(true).description([
       '🖼️ <b>QQ Markdown 表格模式是否附加 FastAPI 封面图。</b>',
-      '封面获取失败最多重试 2 次，仍失败时自动回退为不带封面的原始样式。',
+      'Koishi 获取封面时在总时限内最多重试 2 次，失败则省略封面。QQ Markdown 直连时由腾讯下载。',
     ].join('<br/>')),
     qqMdCosmeticIconSize: Schema.union([
       Schema.const(QQ_MARKDOWN_COSMETIC_ICON_SIZE.MINIMAL).description('【🔹 minimal】10×10 px 极简微标（对齐文字行高无位移）'),

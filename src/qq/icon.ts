@@ -1,8 +1,8 @@
-import { Context } from 'koishi'
+import type { Context } from 'koishi'
 import type { Config, QQMarkdownCosmeticIconSizeType } from '../config'
-import { QQ_MARKDOWN_IMAGE_STORAGE_MODE } from '../config'
 import { uploadQQMarkdownImageViaAssets } from './assets'
-import { fetchIcon, iconRequest, readIcon } from './cache'
+import { fetchIcon, iconRequest } from '../services/api/icon'
+import { readIcon } from './cache'
 import { ICON_CACHE_ROUTE, resolveQQMarkdownImagePublicBaseUrl } from './server'
 import { logInfo } from '../utils/logger'
 
@@ -28,10 +28,10 @@ export async function resolveCosmeticIconUrl(
   const request = iconRequest(config, item, outfitId, size)
   if (!request) return ''
   const timestamp = config.qqMdCosmeticIconTimestampBuster ? `&t=${Math.floor(Date.now() / 1000)}` : ''
-  if (!config.qqMarkdownEmbedApiImageProxy) return request.url + timestamp
+  if (config.qqMarkdownApiImageStorageMode === 'origin') return request.url + timestamp
   try {
-    if (config.qqMarkdownImageStorageMode === QQ_MARKDOWN_IMAGE_STORAGE_MODE.ASSETS) {
-      const { buffer } = await fetchIcon(ctx, request)
+    if (config.qqMarkdownApiImageStorageMode === 'assets') {
+      const { buffer } = await fetchIcon(ctx, config, request)
       return await uploadQQMarkdownImageViaAssets(ctx, config, buffer, 'png')
     }
     const base = resolveQQMarkdownImagePublicBaseUrl(ctx, config)

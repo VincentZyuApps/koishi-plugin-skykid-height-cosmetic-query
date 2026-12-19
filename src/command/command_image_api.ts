@@ -1,11 +1,12 @@
 import { Context, h } from 'koishi'
 import type { Config } from '../config'
-import { buildHeightApiRenderUrl, renderHeightApi, buildHeightApiRenderOptions } from '../gen/gen_image_api'
+import { renderHeightApi } from '../services/api/render'
 import { hasAppendApiImageButtonMode, normalizeQQButtonModes } from '../qq/button'
-import { fitImageDimensionsByWidth, formatHeightImageMarkdown, getImageDimensions } from '../qq/image'
+import { resolveMarkdownApiImage } from '../qq/cover'
+import { formatHeightImageMarkdown } from '../qq/image'
 import { buildHeightKeyboard } from '../qq/keyboard'
 import { notifyQQButtonSkip } from '../qq/notify'
-import { isQQOfficialSession, resolveQQMarkdownImageUrl, sendQQMarkdownWithGuard } from '../qq/sender'
+import { isQQOfficialSession, sendQQMarkdownWithGuard } from '../qq/sender'
 import { buildCommandAliases, buildCommandName, registerHeightCommand } from './common'
 
 /**
@@ -20,40 +21,28 @@ export function registerApiCommand(ctx: Context, config: Config) {
     buildCommandAliases(config, config.apiCommandSuffix),
     '⏳ 正在查询并调用外部 API 出图，请稍等...',
     async (result, elapsed, _commandOptions, session) => {
-      const renderOptions = buildHeightApiRenderOptions(config)
-      let imageBuffer: Buffer | null = null
+      // 托管或发送失败时复用同一个 Promise，避免重新下载或开启第二轮超时。
+      let pending: Promise<Buffer> | undefined
+      const download = () => pending ??= renderHeightApi(ctx, config, result)
       const buttonModes = normalizeQQButtonModes(config)
       const shouldAppendButton = hasAppendApiImageButtonMode(buttonModes)
 
-      if (isQQOfficialSession(session)) {
+      if (isQQOfficialSession(session, config)) {
         if (config.qqMarkdownEmbedApiImage) {
           try {
-            let imageUrl: string
-
-            if (config.qqMarkdownEmbedApiImageProxy) {
-              imageBuffer = await renderHeightApi(ctx, config, result, renderOptions)
-              imageUrl = await resolveQQMarkdownImageUrl(ctx, config, imageBuffer, 'jpeg')
-            } else {
-              imageUrl = buildHeightApiRenderUrl(result, renderOptions).toString()
-            }
-
-            const dimensions = fitImageDimensionsByWidth(
-              imageBuffer ? getImageDimensions(imageBuffer) : { width: config.imageApiWidth, height: config.imageApiHeight },
-              { maxWidth: 900, fallback: { width: 900, height: 506 } },
-            )
+            const image = await resolveMarkdownApiImage(ctx, config, result, download)
             const footers = [
               config.imageApiShowRenderInfo ? `📊 API 出图总耗时：${elapsed}ms` : undefined,
               config.outfitFeedbackNotice || undefined,
             ]
-            await sendQQMarkdownWithGuard(
+            if (image && await sendQQMarkdownWithGuard(
               ctx,
               session,
               config,
-              formatHeightImageMarkdown('🌌 光崽身高装扮查询', imageUrl, dimensions.width, dimensions.height, footers),
+              formatHeightImageMarkdown('🌌 光崽身高装扮查询', image.url, image.width, image.height, footers),
               shouldAppendButton ? buildHeightKeyboard(config) : null,
               'api-image',
-            )
-            return
+            )) return
           } catch (error) {
             ctx.logger.warn('QQ Markdown 图片托管失败，改发普通图片。%s', error)
           }
@@ -62,7 +51,7 @@ export function registerApiCommand(ctx: Context, config: Config) {
         }
       }
 
-      const image = imageBuffer ?? await renderHeightApi(ctx, config, result, renderOptions)
+      const image = await download()
       const message: (string | h)[] = [h.image(image, 'image/jpeg')]
       if (config.imageApiShowRenderInfo) {
         message.push(`\n📊 API 出图总耗时：${elapsed}ms`)

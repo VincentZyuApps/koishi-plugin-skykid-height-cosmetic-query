@@ -4,9 +4,9 @@ const { Jimp } = require('jimp')
 require('../../test/register-ts.cjs')
 const { Config } = require('../../src/config')
 const { createDryRunHeightResult } = require('../../src/mock')
-const { resolveOutfitNames } = require('../../src/services/offline/resolver')
-const { renderHeightApi, buildHeightApiRenderOptions } = require('../../src/gen/gen_image_api')
-const { loadProjectLogo } = require('../../src/utils/project_logo')
+const { resolveOutfitNames } = require('../../src/services/api/outfits')
+const { renderHeightApi, buildHeightApiRenderOptions } = require('../../src/services/api/render')
+const { loadRenderMaterials } = require('../../src/services/api/icon')
 const fixtures = require('./fixtures.json')
 
 function findBrowser(explicit) {
@@ -41,36 +41,42 @@ function createRenderer(args) {
     throw Error('--base-url 只接受 HTTP(S) 基础地址，可包含路径前缀')
   }
   const fontPath = path.resolve(args.font || path.join(__dirname, '../../../../data/fonts/LXGWWenKaiMono-Regular.ttf'))
-  let browser, brand
+  let browser
   const results = new Map()
   const errors = new Map()
 
-  async function request(url, options, data) {
+  async function request(url, options, data, includeHeaders = false) {
     const endpoint = new URL(url).pathname
     try {
       const response = await fetch(url, {
         method: data ? 'POST' : 'GET',
         headers: data ? { 'Content-Type': 'application/json' } : options.headers,
-        body: data && JSON.stringify(data), signal: AbortSignal.timeout(options.timeout),
+        body: data && JSON.stringify(data), signal: options.signal,
       })
-      if (!response.ok) throw Error('HTTP ' + response.status)
+      if (!response.ok) throw Object.assign(Error('HTTP ' + response.status), { status: response.status })
+      if (includeHeaders) return { data: await response.arrayBuffer(), headers: response.headers }
       return data ? await response.json() : await response.arrayBuffer()
     } catch (err) {
       const message = endpoint + ' ' + (err.cause?.code || err.message)
       errors.set(endpoint, message)
-      throw Error(message)
+      throw Object.assign(Error(message), { status: err.status })
     }
   }
   const ctx = {
     logger: { info() {} },
-    http: { get: request, post: (url, data, options) => request(url, options, data) },
+    http: Object.assign((url, options) => request(url, options, undefined, true), {
+      get: request, post: (url, data, options) => request(url, options, data),
+    }),
     puppeteer: { page: () => browser.newPage() },
   }
 
   async function localData(mode) {
     const result = example(mode, args.preset)
     const warnings = []
-    const names = await resolveOutfitNames(ctx, config, result.data.outfitIds)
+    const [names, materials] = await Promise.all([
+      resolveOutfitNames(ctx, config, result.data.outfitIds),
+      loadRenderMaterials(ctx, config, result.data.outfitIds),
+    ])
     const missing = []
     for (const [slot, value] of Object.entries(names)) {
       if (!value || value.startsWith('ID ')) missing.push(slot)
@@ -80,7 +86,9 @@ function createRenderer(args) {
       const reason = errors.get(base.pathname.replace(/\/$/, '') + '/api/v1/resolve-outfits')
       warnings.push((reason || '部分名称未解析') + '，采用样本名称 ' + missing.join(', '))
     }
-    return { result, warnings }
+    const absent = Object.keys(result.data.outfitIds).filter(slot => !materials.icons[slot])
+    if (absent.length) warnings.push('单品图标不可用，保留文字 ' + absent.join(', '))
+    return { result, warnings, materials }
   }
 
   async function render(mode, kind) {
@@ -89,7 +97,7 @@ function createRenderer(args) {
       const fixture = fixtures[dry ? '0' : args.preset]
       const options = {
         ...buildHeightApiRenderOptions(config),
-        width: dry ? 1280 : 1920, height: dry ? 720 : 1080, timeout: 20,
+        width: dry ? 1280 : 1920, height: dry ? 720 : 1080,
         extraQueryParams: new URLSearchParams({
           bg: fixture.bg, ts_format: dry ? 'DRY RUN' : 'PREVIEW · 12/19 14:30',
         }).toString(),
@@ -102,15 +110,14 @@ function createRenderer(args) {
     }
 
     if (!fs.existsSync(fontPath)) throw Error('找不到霞鹜文楷，请用 --font 指定字体路径')
-    brand ??= loadProjectLogo(ctx, config)
     if (!results.has(mode)) results.set(mode, localData(mode))
-    const [logo, data] = await Promise.all([brand, results.get(mode)])
+    const data = await results.get(mode)
     const warnings = [...data.warnings]
-    if (!logo) {
+    if (!data.materials.logo) {
       const reason = errors.get(base.pathname.replace(/\/$/, '') + '/img/logo.png')
       warnings.push((reason || '项目徽标不可用') + '，使用原始标题')
     }
-    const options = { logo: logo?.buffer, darkMode: Boolean(args.dark), fontPath }
+    const options = { ...data.materials, darkMode: Boolean(args.dark), fontPath }
     if (kind === 'pptr') {
       const { renderHeightPptr } = require('../../src/gen/gen_image_pptr')
       browser ??= await require('puppeteer-core').launch({

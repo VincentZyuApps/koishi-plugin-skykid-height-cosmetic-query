@@ -3,7 +3,7 @@ import type { Context } from 'koishi'
 import type { Config } from '../../config'
 import type { HeightResult } from '../../types'
 import { decompressLz4Block } from './lz4'
-import { resolveOutfitNames } from './resolver'
+import { resolveOutfitNames } from '../api/outfits'
 
 export const SKY_O_LINK_STRICT_PREFIX = 'https://sky.thatg.co/o='
 

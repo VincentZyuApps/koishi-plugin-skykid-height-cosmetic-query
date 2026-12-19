@@ -2,7 +2,7 @@ import type { Context } from 'koishi'
 import type { Config } from './config'
 import type { HeightResult } from './types'
 import { isSkyOfflineUrl, decodeSkyOfflineUrl } from './services/offline/decoder'
-import { queryHeightByFriendCode, normalizeFriendCode } from './services/api/client'
+import { queryHeightByFriendCode, normalizeFriendCode } from './services/friend-code/client'
 import { collectOutfitIds } from './outfit'
 
 export { normalizeFriendCode }

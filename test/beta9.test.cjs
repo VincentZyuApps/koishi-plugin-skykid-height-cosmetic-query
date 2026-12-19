@@ -10,20 +10,21 @@ const { createDryRunHeightResult } = require('../src/mock')
 const { decodeSkyOfflineUrl } = require('../src/services/offline/decoder')
 const { getHeightView, generateHeightText } = require('../src/gen/gen_text')
 const { generateHeightForward } = require('../src/gen/gen_forward')
-const { buildHeightApiRenderUrl, buildHeightApiRenderOptions } = require('../src/gen/gen_image_api')
+const { buildHeightApiRenderUrl, buildHeightApiRenderOptions } = require('../src/services/api/render')
 const { generateQqMdStyle } = require('../src/gen/gen_qq_md_style')
 const { generateQqMdTable } = require('../src/gen/gen_qq_md_table')
 const { renderHeightPptr } = require('../src/gen/gen_image_pptr')
 const { renderHeightTakumi } = require('../src/gen/gen_image_takumi')
 const { resolveCosmeticIconUrl } = require('../src/qq/icon')
-const { iconRequest, readIcon } = require('../src/qq/cache')
+const { iconRequest } = require('../src/services/api/icon')
+const { readIcon } = require('../src/qq/cache')
 const { registerQQMarkdownImageServerRoute } = require('../src/qq/server')
 const { buildHeightKeyboard } = require('../src/qq/keyboard')
 const { sendQQMarkdown } = require('../src/qq/markdown')
 const logger = { info() {}, warn() {} }
 const defaults = Config({})
 const base = 'https://example.org/sky'
-const config = { ...defaults, imageApiBaseUrl: base, qqMarkdownEmbedApiImageProxy: false }
+const config = { ...defaults, imageApiBaseUrl: base, qqMarkdownApiImageStorageMode: 'origin' }
 const mock = createDryRunHeightResult()
 
 test('六种封面、API 和 QQ Markdown 默认开启，默认键盘跟随指令', () => {
@@ -31,7 +32,7 @@ test('六种封面、API 和 QQ Markdown 默认开启，默认键盘跟随指令
   assert.equal(covers.length, 6)
   for (const key of [...covers, 'enableApiCommand', 'enableQqMdTableCommand', 'enableQqMdStyleCommand',
     'qqMarkdownHelpCommand', 'qqMarkdownEmbedApiImage', 'qqMarkdownEmbedPptrImage', 'qqMarkdownEmbedTakumiImage',
-    'qqMarkdownEmbedApiImageProxy', 'qqMdCosmeticIconCacheEnabled']) assert.equal(defaults[key], true, key)
+    'qqMdCosmeticIconCacheEnabled']) assert.equal(defaults[key], true, key)
   assert.equal(defaults.qqMarkdownImageMaxFiles, 50)
   assert.equal(defaults.qqMdCosmeticIconCacheTtlMinutes, 1440)
   const keyboard = buildHeightKeyboard({ ...config, enableApiCommand: false, textCommandSuffix: '文字' })
@@ -111,7 +112,7 @@ test('server 缓存支持合并并发、过期、零 TTL、关闭和缺图不落
   assert.ok(!fs.existsSync(file))
   const routes = {}
   ctx.server = { get: (p, handler) => { routes[p] = handler }, config: { selfUrl: 'https://example.org' } }
-  const off = { ...defaults, qqMdCosmeticIconCacheEnabled: false }
+  const off = { ...defaults, qqMarkdownApiImageStorageMode: 'server', qqMdCosmeticIconCacheEnabled: false }
   registerQQMarkdownImageServerRoute(ctx, off)
   await resolveCosmeticIconUrl(ctx, off, 'body', '956064331')
   assert.equal(calls, 4)

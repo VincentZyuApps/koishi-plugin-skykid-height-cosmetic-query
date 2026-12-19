@@ -3,6 +3,7 @@ import type { Config } from '../config'
 import { buildHeightKeyboard } from '../qq/keyboard'
 import { isQQOfficialSession, sendQQMarkdownWithGuard } from '../qq/sender'
 import { resolveRepoImageUrl } from '../utils/cdn'
+import { FRIEND_CODE_NOTICE } from '../services/friend-code/client'
 import { buildCommandAliases, buildCommandName, withQuote } from './common'
 
 /**
@@ -96,7 +97,7 @@ export function registerHelpCommand(ctx: Context, config: Config) {
  * 🧾 生成统一的基础 Markdown 帮助文本（不含长图与反馈通告）。
  */
 function generateBaseHelpMarkdown(config: Config): string {
-  const targetPlaceholder = '`[好友码 / 二维码 / 链接]`'
+  const targetPlaceholder = '`[二维码截图 / 扫码链接]`'
   const prefixAliases = Array.isArray(config.commandPrefixAliases)
     ? config.commandPrefixAliases.filter((item) => String(item || '').trim())
     : []
@@ -106,6 +107,7 @@ function generateBaseHelpMarkdown(config: Config): string {
     '',
     `> 💡 **快捷触发**：直接发送 \`${config.commandPrefix}\` 即可唤出本帮助。`,
     '> 每一个前缀均可与以下指令后缀自由组合使用。',
+    `> ${FRIEND_CODE_NOTICE}`,
   ]
 
   const prefixSection = [
@@ -131,7 +133,6 @@ function generateBaseHelpMarkdown(config: Config): string {
     '> 🧪 **测试模式**：追加 `--dry` 或 `--dryrun`（跳过请求，不消耗好友码）',
     '> 🌙 **深色模式**：追加 `-d true` 或 `--dark dark`（Puppeteer / Takumi 支持）',
     '> 🛠️ **调试详情**：追加 `-v` 或 `--verbose` 输出调用详情',
-    '> ⚠️ *默认 queryAction=delete，会消费一次性好友码。*',
   ]
 
   return [

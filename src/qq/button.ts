@@ -3,22 +3,10 @@ import { QQ_MARKDOWN_BUTTON_MODE, type Config, type QQMarkdownButtonModeType } f
 export type QQMarkdownButtonMode = QQMarkdownButtonModeType
 
 /**
- * 🧩 把配置里的 QQ Markdown 按钮模式规范化并去重。
+ * 🧩 按配置顺序去重 QQ Markdown 按钮模式。
  */
 export function normalizeQQButtonModes(config: Pick<Config, 'qqMarkdownButtonMode'>): QQMarkdownButtonMode[] {
-  const rawModes = Array.isArray(config.qqMarkdownButtonMode)
-    ? config.qqMarkdownButtonMode
-    : [config.qqMarkdownButtonMode].filter(Boolean)
-
-  const seen = new Set<string>()
-  const modes: QQMarkdownButtonMode[] = []
-  for (const mode of rawModes) {
-    const normalized = String(mode || '').trim() as QQMarkdownButtonMode
-    if (!normalized || seen.has(normalized)) continue
-    seen.add(normalized)
-    modes.push(normalized)
-  }
-  return modes
+  return [...new Set(config.qqMarkdownButtonMode)]
 }
 
 /**
