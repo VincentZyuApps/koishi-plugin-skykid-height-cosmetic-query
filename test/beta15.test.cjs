@@ -23,6 +23,18 @@ const result = createDryRunHeightResult()
 const jpeg = Buffer.from('ffd8ffd9', 'hex')
 const png = size => new Jimp({ width: size, height: size, color: 0xff2200ff }).getBuffer('image/png')
 
+test('本地渲染只弱化空槽名，已有 ID 时按部位判定，未知和无面保留原样', () => {
+  const { getHeightView, emptyOutfitColor } = require('../src/gen/gen_text')
+  const sample = createDryRunHeightResult()
+  const { outfits } = getHeightView(sample)
+  assert.deepEqual(outfits.filter(item => item.empty).map(item => item.slot), ['neck', 'feet', 'face'])
+  sample.data.outfitIds = { mask: '4267756678', body: '3599986885', hair: '1740771042', neck: '0' }
+  sample.data.outfit = { body: '未知装扮', mask: '无面', hair: '光头', feet: '未穿戴', neck: '未穿戴' }
+  const changed = getHeightView(sample).outfits
+  assert.deepEqual(changed.filter(item => item.empty).map(item => item.slot), ['neck', 'feet'])
+  assert.notEqual(emptyOutfitColor(true), emptyOutfitColor(false))
+})
+
 test('两个托管单选框各自独立，旧配置不影响默认值', () => {
   const cfg = Config({ imageApiTimeout: 60, qqMarkdownEmbedApiImageProxy: true, qqMarkdownImageStorageMode: 'assets' })
   assert.equal(cfg.imageApiTimeoutMs, 9999)

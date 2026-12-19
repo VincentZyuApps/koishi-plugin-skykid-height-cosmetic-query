@@ -1,5 +1,5 @@
 import type { HeightResult } from '../types'
-import type { OutfitSlot } from '../outfit'
+import { isEmptyOutfit, type OutfitSlot } from '../outfit'
 
 export const outfitLabels: [OutfitSlot, string][] = [
   ['body', '裤子'],
@@ -65,6 +65,11 @@ export function generateHeightText(result: HeightResult, feedbackNotice?: string
   return lines.join('\n')
 }
 
+/** 本地出图共用的空槽字色。浅色卡片用深灰，深色卡片用浅灰。 */
+export function emptyOutfitColor(dark = false) {
+  return dark ? 'rgba(211, 216, 222, 0.72)' : 'rgba(56, 63, 70, 0.72)'
+}
+
 /** 展示标签仅负责排版。装扮、身高和身份分开，避免把好友码算作第 11 件装扮。 */
 export function getHeightView(result: HeightResult) {
   const { data } = result
@@ -88,7 +93,9 @@ export function getHeightView(result: HeightResult) {
   const outfits = outfitLabels.some(([slot]) => data.outfit?.[slot] != null || data.outfitIds?.[slot] != null)
     ? outfitLabels.map(([slot, label]) => {
       const id = data.outfitIds?.[slot]
-      return { slot, label, id, value: valueText(data.outfit?.[slot], id ? `ID ${id}` : '未知') }
+      const value = valueText(data.outfit?.[slot], id ? `ID ${id}` : '未知')
+      const empty = id ? isEmptyOutfit(slot, id) : value === '未穿戴' || value === '未佩戴'
+      return { slot, label, id, value, empty }
     })
     : []
   const outfitRows: [string, string][] = outfits.map(({ label, value }) => [label, value])

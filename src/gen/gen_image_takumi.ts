@@ -4,7 +4,7 @@ import { container, image, text } from '@takumi-rs/helpers'
 import type { HeightResult, RenderTheme } from '../types'
 import type { RenderIcons } from '../services/api/icon'
 import { pngDataUri } from '../services/api/logo'
-import { formatDate, getHeightView } from './gen_text'
+import { emptyOutfitColor, formatDate, getHeightView } from './gen_text'
 
 const rendererCache = new Map<string, Renderer>()
 
@@ -175,7 +175,7 @@ export async function renderHeightTakumi(
               flexWrap: 'wrap',
               gap: cardGap,
             },
-            children: outfits.map(({ slot, label, value }) => {
+            children: outfits.map(({ slot, label, value, empty }) => {
               const icon = options.icons?.[slot]
               const available = cardWidth - 24 - (icon ? iconSize + 10 : 0)
               const name = stripEmoji(value)
@@ -192,7 +192,9 @@ export async function renderHeightTakumi(
                     style: { width: available, display: 'flex', flexDirection: 'column', gap: 4 },
                     children: [
                       text(label, { fontSize: 14, fontWeight: 360, color: t.muted }),
-                      text(name, { fontSize, fontWeight: 380, color: t.text }),
+                      text(name, empty
+                        ? { fontSize: 18, fontWeight: 340, lineHeight: 1.45, color: emptyOutfitColor(options.darkMode) }
+                        : { fontSize, fontWeight: 380, color: t.text }),
                     ],
                   }),
                 ],

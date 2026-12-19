@@ -4,7 +4,7 @@ import {} from 'koishi-plugin-puppeteer'
 import type { HeightResult } from '../types'
 import type { RenderIcons } from '../services/api/icon'
 import { pngDataUri } from '../services/api/logo'
-import { formatDate, getHeightView } from './gen_text'
+import { emptyOutfitColor, formatDate, getHeightView } from './gen_text'
 
 /**
  * 🖼️ 使用 Puppeteer 打开 HTML 并截图成图片。
@@ -60,14 +60,14 @@ function generateHtml(result: HeightResult, options: Parameters<typeof renderHei
   const fontFace = options.fontPath && fs.existsSync(options.fontPath)
     ? `@font-face{font-family:'CustomFont';src:url(data:font/truetype;charset=utf-8;base64,${fs.readFileSync(options.fontPath).toString('base64')}) format('truetype');}`
     : ''
-  const outfitHtml = view.outfits.map(({ slot, label, value }, index) => `
+  const outfitHtml = view.outfits.map(({ slot, label, value, empty }, index) => `
     <div class="gear tone-${tone('outfit', String(index), label, value)}">
       ${options.icons?.[slot]
         ? `<img class="gear-icon" src="${pngDataUri(options.icons[slot])}" alt="">`
         : `<div class="gear-mark">${escapeHtml(firstChar(label))}</div>`}
       <div class="gear-copy">
         <div class="gear-label">${escapeHtml(label)}</div>
-        <div class="gear-value">${escapeHtml(value)}</div>
+        <div class="gear-value${empty ? ' is-empty' : ''}">${escapeHtml(value)}</div>
       </div>
     </div>`).join('')
 
@@ -132,6 +132,7 @@ body{margin:0;width:${options.width}px;min-height:520px;padding:24px;background:
 .gear-copy{min-width:0;flex:1;container-type:inline-size}
 .gear-label{font-size:12px;font-weight:800;color:${t.muted};margin-bottom:5px}
 .gear-value{font-size:clamp(15px,11cqi,17px);text-wrap:balance;font-weight:900;color:${t.textStrong};line-height:1.18;overflow-wrap:anywhere;text-shadow:${t.textHalo}}
+.gear-value.is-empty{font-size:14px;line-height:20px;font-weight:500;color:${emptyOutfitColor(options.darkMode)};text-shadow:none}
 .footer{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:${t.footerText};font-size:13px;font-weight:750}
 .slogan{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rule-mark{height:22px;width:86px;flex:0 0 auto;border-radius:999px;background:${t.footerMark};box-shadow:${t.footerGlow}}
